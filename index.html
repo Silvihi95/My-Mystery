@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>My-Hits</title>
+<title>My-Hits2</title>
 
 <!-- PWA: Installierbar auf Handy-Homescreen -->
 <link rel="manifest" href="manifest.json">
@@ -111,24 +111,6 @@
     <div id="loginArea">
       <p style="font-size: 0.9em; opacity: 0.8;">Um die Songs automatisch samt Jahr und Player zu importieren, logge dich kurz bei Spotify ein.</p>
       <button class="secondary" onclick="loginSpotify()">Mit Spotify einloggen</button>
-
-      <details style="margin-top:14px;">
-        <summary style="cursor:pointer; font-size:0.85em; opacity:0.85;">Du willst selbst hosten, aber "Verbindungsfehler / nicht erlaubt"? Hier klicken</summary>
-        <div style="margin-top:10px; font-size:0.85em; opacity:0.85; line-height:1.5;">
-          <p>Der Ersteller dieses Spiels kann nur 5 Personen Zugriff geben. Wenn ihr öfter zu mehreren ohne die Erstellerin hosten wollt, kann sich jede Person <strong>kostenlos ihre eigene Mini-Spotify-App</strong> anlegen (5 Min., braucht Spotify Premium):</p>
-          <ol style="padding-left:18px; margin:8px 0;">
-            <li><a href="https://developer.spotify.com/dashboard" target="_blank" style="color:#ffde59;">developer.spotify.com/dashboard</a> öffnen, einloggen</li>
-            <li>"Create app" klicken, beliebigen Namen eingeben</li>
-            <li>Als <strong>Redirect URI</strong> genau diese Adresse eintragen: <code id="redirectUriHint" style="word-break:break-all;"></code></li>
-            <li>"Web API" als API auswählen, speichern</li>
-            <li>Client-ID kopieren und unten einfügen</li>
-          </ol>
-          <label>Eigene Spotify Client-ID (optional):</label>
-          <input type="text" id="customClientIdInput" placeholder="z.B. 1a2b3c4d5e6f...">
-          <button class="secondary" onclick="saveCustomClientId()">Speichern & verwenden</button>
-          <p id="customClientIdStatus" style="margin-top:6px;"></p>
-        </div>
-      </details>
     </div>
 
     <div id="playlistArea" class="hidden-section">
@@ -166,38 +148,44 @@
 <!-- GAME -->
 <div id="game" class="hidden-section">
   <div id="roleBanner" style="text-align:center;opacity:0.75;font-size:0.9em;margin-bottom:8px;"></div>
-
-  <div id="playerPickPanel" class="panel hidden-section" style="text-align:center;">
-    <h3>Wer bist du?</h3>
-    <p style="font-size:0.85em;opacity:0.8;">Wähle deinen Spielernamen, damit du nur an deinem eigenen Zug mitmachen kannst.</p>
-    <div id="playerPickButtons" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;"></div>
-  </div>
-
-  <div id="waitTurnBanner" class="panel hidden-section" style="text-align:center; font-weight:700;"></div>
-
   <div id="scoreboard"></div>
   <div id="resultBanner"></div>
   <div id="nowPlaying" class="panel">
     <div id="npLabel">Bereit?</div>
     <div id="embedArea"></div>
     <div class="hint">Klicke auf das gelbe Feld, um den Song abzuspielen. Klicke dann auf die Stelle in der Timeline.</div>
-    <div id="bonusGuessArea" style="margin-top:10px; text-align:left;">
-      <label style="margin-bottom:4px;">🎯 Bonus (optional): Interpret & Songtitel raten</label>
-      <input type="text" id="artistGuessInput" placeholder="Interpret">
-      <input type="text" id="titleGuessInput" placeholder="Songtitel" style="margin-bottom:0;">
-    </div>
   </div>
   <div id="deckCount"></div>
   <div id="controls">
     <button id="drawBtn">Nächsten Song ziehen</button>
-    <button id="swapBtn" class="secondary" disabled>🔄 Song tauschen</button>
-    <button id="revealBtn" disabled>Auflösen</button>
+    <button id="revealBtn" disabled>Auflösen</button> 
+    <button id="resetPlacementBtn" class="secondary" onclick="resetCurrentPlacement()" style="background:#ff9f43; color:white;">📍 Karte woanders legen</button>
     <button id="nextTurnBtn" disabled>Nächster Spieler</button>
+    
+    <!-- 1. NEUES TOKEN PANEL -->
+    <div id="player-status-panel" style="margin: 15px 0; width: 100%;"></div>
+
+    <!-- 2. Die Eingabefelder für Interpret und Songtitel beim Raten -->
+    <div id="guess-input-panel" style="margin-bottom: 15px; text-align: center; width: 100%;">
+        <input type="text" id="input-artist" placeholder="Interpret eingeben..." class="game-input" style="padding: 5px; margin-right: 5px;">
+        <input type="text" id="input-title" placeholder="Songtitel eingeben..." class="game-input" style="padding: 5px;">
+    </div>
+
+    <!-- 3. NEUES INTERVENTIONS-BANNER -->
+    <div id="intervention-banner" style="display: none; background: #ff4757; color: white; padding: 15px; text-align: center; border-radius: 8px; margin-bottom: 15px; width: 100%;">
+    </div>
   </div>
    <div id="timelineOwner"></div>
-  <div id="timelineWrap">
+ <div id="timelineWrap">
     <div id="timeline"></div>
   </div>
+  
+  <!-- Abbruch-Button -->
+  <div style="text-align: center; margin-top: 30px; margin-bottom: 20px;">
+    <button class="danger" style="font-size: 0.85em; padding: 10px 16px; min-height: auto; opacity: 0.8;" onclick="confirmRestart()">✖ Spiel abbrechen</button>
+  </div>
+  
+</div>
   
 </div>
 
@@ -238,42 +226,6 @@ let roomCode = null;
 let db = null;
 let pendingMarker = 0;   // eindeutige Kennung fuer jede gezogene Karte (fuers 2. Handy)
 let pendingCardActive = false; // true solange eine geheime Karte offen ist (ersetzt pendingSong-Check fuers Rendering)
-let myPlayerIndex = null; // Companion: an welchen Spieler dieses Handy fest gebunden ist
-let lastSnapshotData = null; // Companion: letzter empfangener Zustand (fuer Re-Render nach Spielerwahl)
-
-function isMyTurn() {
-  if (mode !== 'companion') return true;
-  if (myPlayerIndex === null) return true;
-  return currentTurn === myPlayerIndex;
-}
-
-// --- Bonus-Raten: Interpret & Songtitel (nachsichtiger Vergleich) ---
-function normalizeGuess(s) {
-  return (s || '')
-    .toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // Umlaute/Akzente vereinheitlichen
-    .replace(/[^a-z0-9]/g, '')
-    .trim();
-}
-function guessMatches(guess, actual) {
-  const g = normalizeGuess(guess);
-  const a = normalizeGuess(actual);
-  if (!g || !a) return false;
-  return a.includes(g) || g.includes(a);
-}
-function clearBonusGuessInputs() {
-  const a = document.getElementById('artistGuessInput');
-  const t = document.getElementById('titleGuessInput');
-  if (a) a.value = '';
-  if (t) t.value = '';
-}
-
-function pickMyPlayer(idx) {
-  myPlayerIndex = idx;
-  window.localStorage.setItem('my_player_index_' + roomCode, String(idx));
-  document.getElementById('playerPickPanel').classList.add('hidden-section');
-  if (lastSnapshotData) renderFromSnapshot(lastSnapshotData);
-}
 
 function serializeState() {
   return {
@@ -311,78 +263,115 @@ function subscribeHostToPlacement() {
 }
 
 function subscribeHostToActions() {
-  db.ref('rooms/' + roomCode + '/actionRequest').on('value', (snap) => {
-    const val = snap.val();
-    if (!val || !val.type) return;
-    db.ref('rooms/' + roomCode + '/actionRequest').set(null);
-    if (val.type === 'reveal') doReveal({ artist: val.artistGuess, title: val.titleGuess });
-    else if (val.type === 'nextTurn') doNextTurn();
-  });
+    if (mode !== 'host') return;
+    
+    db.ref('rooms/' + roomCode + '/actionRequest').on('value', (snap) => {
+        const val = snap.val();
+        if (!val || !val.type) return;
+        
+        db.ref('rooms/' + roomCode + '/actionRequest').set(null);
+        
+        let senderPlayer = null;
+        if (val.payload && val.payload.playerName) {
+            senderPlayer = players.find(p => p.name === val.payload.playerName);
+        }
+        
+        if (val.type === 'skipSong') {
+            if (senderPlayer && senderPlayer.tokens > 0) senderPlayer.tokens--;
+            
+            if (deck.length > 0) {
+                pendingSong = deck.pop();
+                pendingIndex = null;
+                pendingCardActive = true;
+                pendingMarker++;
+                updateDeckCount();
+                
+                destroyCurrentController();
+                const embedArea = document.getElementById('embedArea');
+                embedArea.innerHTML = `
+                    <div class="embedWrap">
+                        <div class="embedOverlay" id="overlay">▶</div>
+                        <div id="spotifyEmbedTarget" style="border-radius:12px; overflow:hidden;"></div>
+                    </div>
+                `;
+                createSpotifyController(pendingSong.id);
+                document.getElementById('overlay').onclick = () => {
+                    if (currentController) currentController.togglePlay();
+                };
+                
+                renderTimeline();
+                renderScoreboard();
+                pushState();
+            }
+        } 
+        else if (val.type === 'intervene') {
+            if (senderPlayer && senderPlayer.tokens > 0) {
+                senderPlayer.tokens--;
+                interventionActive = false;
+                let banner = document.getElementById("intervention-banner");
+                if (banner) banner.style.display = "none";
+                alert(`⚡ ${senderPlayer.name} hat sich mit 1 Token eingemischt!`);
+                renderScoreboard();
+                pushState();
+            }
+        }
+        else if (val.type === 'reveal') doReveal();
+        else if (val.type === 'nextTurn') doNextTurn();
+    });
 }
 
-function sendCompanionAction(type, extra) {
-  db.ref('rooms/' + roomCode + '/actionRequest').set(Object.assign({ type, ts: Date.now() }, extra || {}));
+function sendCompanionAction(type, payload = {}) {
+    if (!isMultiplayer || mode !== 'companion') return;
+    db.ref('rooms/' + roomCode + '/actionRequest').set({
+        type: type,
+        payload: payload,
+        timestamp: Date.now()
+    });
 }
 
 async function joinRoom() {
-  const codeInput = document.getElementById('joinCodeInput').value.trim();
-  if (!/^[0-9]{4}$/.test(codeInput)) {
-    document.getElementById('joinStatus').textContent = 'Bitte den 4-stelligen Code vom Haupt-Handy eingeben.';
-    return;
-  }
-  roomCode = codeInput; mode = 'companion'; isMultiplayer = true;
-  const savedIdx = window.localStorage.getItem('my_player_index_' + roomCode);
-  myPlayerIndex = (savedIdx !== null) ? parseInt(savedIdx) : null;
-  document.getElementById('joinStatus').textContent = 'Verbinde...';
-  db = initFirebaseIfNeeded();
+    const codeInput = document.getElementById('joinCodeInput').value.trim();
+    if (!/^[0-9]{4}$/.test(codeInput)) {
+        document.getElementById('joinStatus').textContent = 'Bitte den 4-stelligen Code vom Haupt-Handy eingeben.';
+        return;
+    }
+    
+    roomCode = codeInput; 
+    mode = 'companion'; 
+    isMultiplayer = true;
+    document.getElementById('joinStatus').textContent = 'Verbinde mit Raum...';
+    db = initFirebaseIfNeeded();
 
-  document.getElementById('joinPanel').classList.add('hidden-section');
-  document.getElementById('apiSetup').classList.add('hidden-section');
-  document.getElementById('setup').classList.add('hidden-section');
-  document.getElementById('game').classList.remove('hidden-section');
-  document.getElementById('drawBtn').style.display = 'none';
-  document.getElementById('swapBtn').style.display = 'none';
-  document.getElementById('roleBanner').textContent = `Mitspieler-Handy · Raum ${roomCode}`;
-  document.getElementById('npLabel').textContent = 'Warte auf Haupt-Handy...';
+    db.ref('rooms/' + roomCode).once('value', (snap) => {
+        const data = snap.val();
+        if (!data || !data.players) {
+            document.getElementById('joinStatus').textContent = 'Raum nicht gefunden!';
+            return;
+        }
 
-  db.ref('rooms/' + roomCode).on('value', (snap) => {
-    const data = snap.val();
-    if (!data) return;
-    renderFromSnapshot(data);
-  });
+        document.getElementById('joinPanel').classList.add('hidden-section');
+        document.getElementById('apiSetup').classList.add('hidden-section');
+        document.getElementById('setup').classList.add('hidden-section');
+        document.getElementById('game').classList.remove('hidden-section');
+        document.getElementById('drawBtn').style.display = 'none';
+        document.getElementById('roleBanner').textContent = `Fernbedienung (Raum ${roomCode})`;
+        document.getElementById('npLabel').textContent = 'Warte auf Haupt-Handy...';
+
+        db.ref('rooms/' + roomCode).on('value', (snap) => {
+            const liveData = snap.val();
+            if (!liveData) return;
+            renderFromSnapshot(liveData);
+        });
+    });
 }
 
 function renderFromSnapshot(data) {
-  lastSnapshotData = data;
   players = data.players || [];
   winTarget = data.winTarget || 10;
   currentTurn = data.currentTurn || 0;
   deck = new Array(data.deckCount || 0);
   pendingCardActive = !!data.hasPendingCard;
   pendingIndex = (data.pendingIndex === undefined || data.pendingIndex === null) ? null : data.pendingIndex;
-
-  // Spielerauswahl anzeigen, falls Companion noch keinem Spieler zugeordnet ist
-  if (mode === 'companion') {
-    if (myPlayerIndex === null && players.length > 0) {
-      document.getElementById('playerPickPanel').classList.remove('hidden-section');
-      const btnWrap = document.getElementById('playerPickButtons');
-      btnWrap.innerHTML = '';
-      players.forEach((p, idx) => {
-        const b = document.createElement('button');
-        b.textContent = p.name;
-        b.onclick = () => pickMyPlayer(idx);
-        btnWrap.appendChild(b);
-      });
-    } else {
-      document.getElementById('playerPickPanel').classList.add('hidden-section');
-    }
-
-    if (myPlayerIndex !== null && players[myPlayerIndex]) {
-      document.getElementById('roleBanner').textContent = `Mitspieler-Handy · Du spielst als ${players[myPlayerIndex].name} · Raum ${roomCode}`;
-    } else {
-      document.getElementById('roleBanner').textContent = `Mitspieler-Handy · Raum ${roomCode}`;
-    }
-  }
 
   renderScoreboard();
   renderTimeline();
@@ -393,7 +382,6 @@ function renderFromSnapshot(data) {
     if (embedArea.dataset.marker !== String(data.pendingMarker)) {
       embedArea.dataset.marker = String(data.pendingMarker);
       embedArea.innerHTML = `<div class="embedWrap"><div class="embedOverlay">🎵</div></div>`;
-      clearBonusGuessInputs();
     }
   } else {
     embedArea.innerHTML = '';
@@ -403,18 +391,6 @@ function renderFromSnapshot(data) {
   document.getElementById('npLabel').textContent = data.npLabel || 'Bereit?';
   document.getElementById('revealBtn').disabled = !!data.revealDisabled;
   document.getElementById('nextTurnBtn').disabled = !!data.nextTurnDisabled;
-
-  // Turn-Sperre fuers gebundene Companion-Handy: nur aktiv, wenn man selbst dran ist
-  const waitBanner = document.getElementById('waitTurnBanner');
-  if (mode === 'companion' && myPlayerIndex !== null && !isMyTurn()) {
-    waitBanner.classList.remove('hidden-section');
-    waitBanner.textContent = `${players[currentTurn] ? players[currentTurn].name : ''} ist gerade dran - du schaust zu.`;
-    document.getElementById('revealBtn').disabled = true;
-    document.getElementById('nextTurnBtn').disabled = true;
-  } else {
-    waitBanner.classList.add('hidden-section');
-  }
-
   const banner = document.getElementById('resultBanner');
   banner.className = data.resultClass || '';
   banner.textContent = data.resultText || '';
@@ -427,43 +403,14 @@ function renderFromSnapshot(data) {
 }
 
 // ==========================================
-// STANDARD-CLIENT-ID (der Ersteller dieses Spiels). Wer eine eigene Client-ID
-// unten im "Selbst hosten"-Feld einträgt, überschreibt das nur in seinem eigenen
-// Browser (localStorage) - der Standardwert hier bleibt fuer alle anderen unveraendert.
+// HIER DEINE SPOTIFY CLIENT ID EINTRAGEN
 // ==========================================
-const DEFAULT_CLIENT_ID = '6758375bc1774c9d92bc7f67a78bf011';
+const CLIENT_ID = '0449deec055d439295e22996d235487c'; 
 // ==========================================
-
-function getActiveClientId() {
-  return window.localStorage.getItem('custom_client_id') || DEFAULT_CLIENT_ID;
-}
-
-function saveCustomClientId() {
-  const val = document.getElementById('customClientIdInput').value.trim();
-  const statusEl = document.getElementById('customClientIdStatus');
-  if (!val) {
-    window.localStorage.removeItem('custom_client_id');
-    statusEl.textContent = 'Zurückgesetzt auf Standard-App.';
-    statusEl.style.color = 'white';
-    return;
-  }
-  window.localStorage.setItem('custom_client_id', val);
-  statusEl.textContent = '✓ Gespeichert! Klicke jetzt auf "Mit Spotify einloggen".';
-  statusEl.style.color = '#2ec4b6';
-}
 
 let SONGS = []; 
 let accessToken = null;
 const redirectUri = window.location.href.split('?')[0].split('#')[0]; 
-
-// Redirect-URI-Hinweis im "Selbst hosten"-Kasten anzeigen und gespeicherte Client-ID vorausfuellen
-document.addEventListener('DOMContentLoaded', () => {
-  const hint = document.getElementById('redirectUriHint');
-  if (hint) hint.textContent = redirectUri;
-  const savedCustom = window.localStorage.getItem('custom_client_id');
-  const inputEl = document.getElementById('customClientIdInput');
-  if (savedCustom && inputEl) inputEl.value = savedCustom;
-});
 
 // --- Spotify OAuth PKCE Login Logik (Neuer Standard) ---
 function generateRandomString(length) {
@@ -482,7 +429,10 @@ async function generateCodeChallenge(codeVerifier) {
 }
 
 async function loginSpotify() {
-  const CLIENT_ID = getActiveClientId();
+  if (CLIENT_ID === 'DEINE_CLIENT_ID_HIER') {
+    alert("ACHTUNG: Du musst erst deine eigene Spotify Client-ID im Code hinterlegen (Zeile 108)!");
+    return;
+  }
   const codeVerifier = generateRandomString(64);
   window.localStorage.setItem('code_verifier', codeVerifier);
   const codeChallenge = await generateCodeChallenge(codeVerifier);
@@ -513,7 +463,7 @@ if (code) {
 async function exchangeToken(code) {
   const codeVerifier = window.localStorage.getItem('code_verifier');
   const body = new URLSearchParams({
-    client_id: getActiveClientId(),
+    client_id: CLIENT_ID,
     grant_type: 'authorization_code',
     code: code,
     redirect_uri: redirectUri,
@@ -540,9 +490,6 @@ async function exchangeToken(code) {
   }
 }
 
-// --- Playlist laden ---
-// Spotify hat im Februar 2026 den Endpoint /playlists/{id}/tracks durch /playlists/{id}/items ersetzt.
-// Die alte Route liefert seither bei allen Development-Mode-Apps 403 Forbidden.
 async function loadPlaylist() {
   const input = document.getElementById('playlistInput').value;
   const match = input.match(/playlist\/([a-zA-Z0-9]+)/);
@@ -559,15 +506,13 @@ async function loadPlaylist() {
     });
     const data = await res.json();
     
-    // Wirft jetzt die echte Fehlermeldung von Spotify aus!
     if(data.error) throw new Error(data.error.message);
 
     SONGS = [];
     data.items.forEach(entry => {
-      // Neues Antwortformat seit Feb 2026: "item" statt "track"
       const t = entry && entry.item;
       if (t && t.id) {
-        let songYear = 2024; // Notfall-Jahr, falls Spotify kein Datum hat
+        let songYear = 2024;
         if (t.album && t.album.release_date) {
           songYear = parseInt(t.album.release_date.split('-')[0]);
         }
@@ -581,7 +526,7 @@ async function loadPlaylist() {
     });
 
     if (SONGS.length < 5) {
-      throw new Error("Zu wenige abspielbare Lieder gefunden. Hinweis: Spotify liefert seit Februar 2026 Inhalte nur noch fuer Playlists, die du selbst erstellt hast.");
+      throw new Error("Zu wenige abspielbare Lieder gefunden.");
     }
 
     statusEl.style.color = "#2ec4b6";
@@ -594,7 +539,6 @@ async function loadPlaylist() {
 
   } catch(e) {
     statusEl.style.color = "#ff5757";
-    // Hier ist der Trick: Er schreibt uns jetzt GENAU hin, was das Problem ist!
     statusEl.innerText = "Fehler: " + e.message;
   }
 }
@@ -625,9 +569,35 @@ const winnerPhrases = [
   "Zeit für die Krone der Musik-Königin bzw. des Musik-Königs!",
   "Diese Person sollte beruflich Playlists kuratieren!",
   "Ein Ohr wie ein Luchs - Respekt!",
-  "Musikwissen auf Champions-League-Niveau!",
-  "So klingt ein wahrer Hit-Experte!"
+  "Musikwissen auf Champions-League-Niveau!"
+]; 
+
+const wrongPhrases = [
+  "Knapp daneben ist auch vorbei!",
+  "Das war wohl vor deiner Zeit...",
+  "Autsch, das tat in den Ohren weh!",
+  "Da hat dein innerer DJ wohl einen Aussetzer gehabt!",
+  "Vielleicht beim nächsten Mal weniger raten?",
+  "Das grenzt ja fast an musikalische Blasphemie!",
+  "Nicht ganz... aber schönes Lied!",
+  "Wow... das war nicht mal im selben Jahrzehnt."
 ];
+
+const correctPhrases = [
+  "Spot on!",
+  "Sauber eingefädelt!",
+  "Da kennt sich jemand aus!",
+  "Perfekt platziert!",
+  "Ein echtes Musik-Genie am Werk!",
+  "Wie aus dem Lehrbuch!"
+];
+
+const closeToWinPhrases = [
+  "Endspurt! Mach jetzt bloß keinen Fehler!",
+  "Fast am Ziel! Riechst du schon den Sieg?",
+  "Nur noch ein kleines bisschen..."
+];
+
 function randomWinnerPhrase() {
   return winnerPhrases[Math.floor(Math.random() * winnerPhrases.length)];
 }
@@ -640,10 +610,10 @@ document.getElementById('startBtn').onclick = () => {
 
   deck = shuffle([...SONGS]);
   
-  // Jeder Spieler bekommt seinen eigenen Zeitstrahl mit einer Startkarte
   players = names.map(n => ({
     name: n, 
     score: 1, 
+    tokens: 3, 
     timeline: [deck.pop()] 
   }));
   
@@ -668,9 +638,6 @@ document.getElementById('startBtn').onclick = () => {
   pushState();
 };
 
-
-
-// --- Spotify IFrame Player ---
 let spotifyIFrameAPIReady = null;
 let currentController = null;
 let pendingTrackIdForApi = null;
@@ -700,7 +667,6 @@ function destroyCurrentController() {
   if (currentController) { try { currentController.destroy(); } catch(e) {} currentController = null; }
 }
 
-// --- Game Logic ---
 function updateDeckCount() { document.getElementById('deckCount').textContent = `Noch ${deck.length} Songs im Stapel`; }
 
 function renderScoreboard() {
@@ -712,16 +678,15 @@ function renderScoreboard() {
     b.innerHTML = `${p.name} <span class="count">${p.score}/${winTarget}</span>`;
     sb.appendChild(b);
   });
+  updateUI();
 }
 
-function drawSong() {
+document.getElementById('drawBtn').onclick = () => {
   if (deck.length === 0) { alert('Keine Songs mehr im Stapel!'); return; }
   pendingSong = deck.pop(); pendingIndex = null; pendingCardActive = true; pendingMarker++; updateDeckCount();
-  clearBonusGuessInputs();
   document.getElementById('npLabel').textContent = `${players[currentTurn].name} ist dran - Player laden...`;
   document.getElementById('resultBanner').className = '';
   document.getElementById('drawBtn').disabled = true;
-  document.getElementById('swapBtn').disabled = false;
   document.getElementById('revealBtn').disabled = false;
   document.getElementById('nextTurnBtn').disabled = true;
 
@@ -743,15 +708,6 @@ function drawSong() {
 
   addPendingCardToTimeline();
   pushState();
-}
-
-document.getElementById('drawBtn').onclick = () => { drawSong(); };
-
-document.getElementById('swapBtn').onclick = () => {
-  if (!pendingCardActive) return;
-  if (deck.length === 0) { alert('Keine weiteren Songs mehr im Stapel!'); return; }
-  // Aktuellen Song einfach verwerfen (nicht zurueck in den Stapel) und direkten neuen ziehen, gleicher Zug
-  drawSong();
 };
 
 function renderTimeline() {
@@ -762,21 +718,17 @@ function renderTimeline() {
   const currentPlayerCards = players[currentTurn].timeline;
   const sorted = [...currentPlayerCards].sort((a,b) => a.year - b.year);
   
-  // 1. Wenn noch kein Slot gewählt wurde, liegt die gezogene Karte ganz links
   if (pendingCardActive && pendingIndex === null) {
     tl.appendChild(makePendingCardEl());
   }
 
-  // 2. Erster Slot (Index 0)
   if (pendingCardActive && pendingIndex === 0) {
     tl.appendChild(makePendingCardEl());
   }
   tl.appendChild(makeSlot(0));
 
-  // 3. Karten und folgende Slots durchgehen
   sorted.forEach((card, i) => {
     tl.appendChild(makeCardEl(card));
-    
     let slotIdx = i + 1;
     if (pendingCardActive && pendingIndex === slotIdx) {
       tl.appendChild(makePendingCardEl());
@@ -795,10 +747,8 @@ function makeSlot(index) {
   line.innerHTML = `<span style="font-size:0.7em; font-weight:bold;">+ Platzieren</span>`;
   slot.appendChild(line);
   
-  // Statt Drag & Drop einfach ein Klick, um die Karte hierhin zu setzen!
   slot.onclick = () => {
     if (!pendingCardActive) return;
-    if (isMultiplayer && mode === 'companion' && !isMyTurn()) return; // nicht dein Zug
     const idx = parseInt(slot.dataset.index);
     if (isMultiplayer && mode === 'companion') {
       db.ref('rooms/' + roomCode + '/placementRequest').set(idx);
@@ -810,7 +760,6 @@ function makeSlot(index) {
       if (isMultiplayer && mode === 'host') pushState();
     }
   };
-  
   return slot;
 }
 
@@ -829,11 +778,11 @@ function makePendingCardEl() {
 }
 
 function addPendingCardToTimeline() {
-  pendingIndex = null; // Zurücksetzen beim neuen Song ziehen
+  pendingIndex = null;
   renderTimeline();
 }
 
-function doReveal(remoteGuesses) {
+function doReveal() {
   if (pendingIndex === null) { if (mode !== 'companion') alert('Wähle erst einen Platz in der Timeline aus!'); return; }
   
   const currentPlayerCards = players[currentTurn].timeline;
@@ -843,45 +792,41 @@ function doReveal(remoteGuesses) {
   const upper = pendingIndex < sortedYears.length ? sortedYears[pendingIndex] : Infinity;
   const correct = pendingSong.year >= lower && pendingSong.year <= upper;
 
-  // Bonus: Interpret & Songtitel - entweder lokal eingegeben oder vom 2. Handy mitgeschickt
-  const artistGuess = remoteGuesses ? (remoteGuesses.artist || '') : document.getElementById('artistGuessInput').value;
-  const titleGuess = remoteGuesses ? (remoteGuesses.title || '') : document.getElementById('titleGuessInput').value;
-  const artistCorrect = guessMatches(artistGuess, pendingSong.artist);
-  const titleCorrect = guessMatches(titleGuess, pendingSong.title);
-  const bonusPoints = (artistCorrect ? 1 : 0) + (titleCorrect ? 1 : 0);
-
   if (document.getElementById('overlay')) document.getElementById('overlay').style.display = 'none';
   if (currentController) { try { currentController.pause(); } catch(e) {} }
 
   const banner = document.getElementById('resultBanner');
-  let bonusMsg = '';
-  if (artistCorrect && titleCorrect) bonusMsg = ' 🎯 Bonus: Interpret & Songtitel beide richtig! (+2)';
-  else if (artistCorrect) bonusMsg = ' 🎯 Bonus: Interpret richtig! (+1)';
-  else if (titleCorrect) bonusMsg = ' 🎯 Bonus: Songtitel richtig! (+1)';
-
+  
   if (correct) {
-    banner.className = 'show ok';
-    banner.textContent = `Richtig! ${pendingSong.title} ist von ${pendingSong.year}. Die Karte gehört dir!${bonusMsg}`;
     players[currentTurn].score++;
     players[currentTurn].timeline.push(pendingSong); 
+    
+    let extraPhrase = correctPhrases[Math.floor(Math.random() * correctPhrases.length)];
+    const cardsNeeded = winTarget - players[currentTurn].score;
+    if (cardsNeeded === 1 || cardsNeeded === 2) {
+      extraPhrase = closeToWinPhrases[Math.floor(Math.random() * closeToWinPhrases.length)];
+    }
+
+    banner.className = 'show ok';
+    banner.textContent = `Richtig! ${pendingSong.title} ist von ${pendingSong.year}. ${extraPhrase}`;
+    
   } else {
+    const extraPhrase = wrongPhrases[Math.floor(Math.random() * wrongPhrases.length)];
     banner.className = 'show bad';
-    banner.textContent = `Falsch! ${pendingSong.title} ist von ${pendingSong.year}. Die Karte wird abgeworfen.${bonusMsg}`;
+    banner.textContent = `Falsch! ${pendingSong.title} ist von ${pendingSong.year}. ${extraPhrase}`;
+    
+    // --> HIER ÖFFNEN WIR DAS INTERVENTIONSFENSTER, WENN ES FALSCH WAR <--
+    startInterventionWindow();
   }
-  if (bonusPoints > 0) players[currentTurn].score += bonusPoints;
   
-  // ---> HIER IST DER WICHTIGE FIX <---
-  // Wir leeren den Zwischenspeicher, BEVOR wir die Timeline neu zeichnen
   pendingSong = null;
   pendingIndex = null;
   pendingCardActive = false;
-  clearBonusGuessInputs();
   
   renderScoreboard(); 
   renderTimeline(); 
   
   document.getElementById('revealBtn').disabled = true;
-  document.getElementById('swapBtn').disabled = true;
   document.getElementById('nextTurnBtn').disabled = false;
 
   if (players[currentTurn].score >= winTarget) {
@@ -894,13 +839,9 @@ function doReveal(remoteGuesses) {
 
 document.getElementById('revealBtn').onclick = () => {
   if (isMultiplayer && mode === 'companion') {
-    if (!isMyTurn()) return;
     if (pendingIndex === null) { alert('Wähle erst einen Platz in der Timeline aus!'); return; }
-    const artistGuess = document.getElementById('artistGuessInput').value;
-    const titleGuess = document.getElementById('titleGuessInput').value;
     document.getElementById('npLabel').textContent = 'Auflösung angefragt...';
-    sendCompanionAction('reveal', { artistGuess, titleGuess });
-    clearBonusGuessInputs();
+    sendCompanionAction('reveal');
   } else {
     doReveal();
   }
@@ -915,23 +856,22 @@ function doNextTurn() {
   document.getElementById('npLabel').textContent = `${players[currentTurn].name} ist dran.`;
   document.getElementById('resultBanner').className = '';
   document.getElementById('drawBtn').disabled = false;
-  document.getElementById('swapBtn').disabled = true;
   document.getElementById('nextTurnBtn').disabled = true;
   
   renderScoreboard();
-  renderTimeline(); // Wechselt die Ansicht zum Zeitstrahl des nächsten Spielers
+  renderTimeline(); 
   pushState();
 }
 
 document.getElementById('nextTurnBtn').onclick = () => {
   if (isMultiplayer && mode === 'companion') {
-    if (!isMyTurn()) return;
     document.getElementById('npLabel').textContent = 'Nächster Spieler angefragt...';
     sendCompanionAction('nextTurn');
   } else {
     doNextTurn();
   }
 };
+
 function shuffle(arr) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -941,20 +881,180 @@ function shuffle(arr) {
   return a;
 }
 
-// --- PWA: Service Worker registrieren (macht die Seite installierbar) ---
+function confirmRestart() {
+  const userConfirmed = confirm("Willst du das aktuelle Spiel wirklich abbrechen und ein neues starten?");
+  if (userConfirmed) {
+    destroyCurrentController();
+    players = []; deck = []; currentTurn = 0; pendingSong = null; pendingIndex = null; pendingCardActive = false;
+    if (isMultiplayer && roomCode && db) {
+      db.ref('rooms/' + roomCode + '/placementRequest').off();
+      db.ref('rooms/' + roomCode + '/actionRequest').off();
+    }
+    isMultiplayer = false; mode = null; roomCode = null;
+
+    document.getElementById('timeline').innerHTML = '';
+    document.getElementById('scoreboard').innerHTML = '';
+    document.getElementById('embedArea').innerHTML = '';
+    document.getElementById('resultBanner').className = '';
+    document.getElementById('npLabel').textContent = 'Bereit?';
+    document.getElementById('multiplayerToggle').checked = false;
+    document.getElementById('playlistInput').value = ''; 
+
+    document.getElementById('game').classList.add('hidden-section');
+    document.getElementById('winnerBox').classList.add('hidden-section');
+    document.getElementById('setup').classList.add('hidden-section');
+    
+    document.getElementById('apiSetup').classList.remove('hidden-section');
+    document.getElementById('loginArea').classList.add('hidden-section');
+    document.getElementById('playlistArea').classList.remove('hidden-section');
+    
+    const statusEl = document.getElementById('playlistStatus');
+    statusEl.style.color = "#2ec4b6";
+    statusEl.innerText = "✓ Spiel abgebrochen. Du bist weiterhin verbunden. Füge eine neue Playlist ein!";
+  }
+}
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(() => {
-      // Falls sw.js fehlt (z.B. lokal ohne Upload), einfach ignorieren - Spiel funktioniert trotzdem
-    });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
   });
 }
 
+// ==========================================
+// TOKEN- & INTERVENTIONS-LOGIK (Fernbedienung)
+// ==========================================
 
+function updateUI() {
+    let panel = document.getElementById("player-status-panel");
+    if (!panel) return;
 
+    let html = '<div style="background: rgba(255,255,255,0.1); padding: 10px; border-radius: 8px;">';
+    html += '<div style="margin-bottom: 8px; font-weight: bold; color: #ffde59;">Joker: Song tauschen (1 Token)</div>';
 
+    players.forEach(p => {
+        let t = p.tokens !== undefined ? p.tokens : 3;
+        html += `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px;">
+                <span>${p.name} (🎟️ ${t})</span>
+                <button onclick="triggerJokerSkip('${p.name}')" class="secondary" style="padding: 6px 12px; min-height: auto; font-size: 0.85em;" ${t <= 0 ? 'disabled' : ''}>🔄 Tauschen</button>
+            </div>
+        `;
+    });
+    html += '</div>';
+    panel.innerHTML = html;
+}
+
+function triggerJokerSkip(clickedName) {
+    let player = players.find(p => p.name === clickedName);
+    if (!player) return;
+    if (player.tokens === undefined) player.tokens = 3;
+    
+    if (player.tokens <= 0) return;
+    
+    if (isMultiplayer && mode === 'companion') {
+        alert("Befehl an Host gesendet... 🔄");
+        sendCompanionAction('skipSong', { playerName: clickedName });
+    } else {
+        player.tokens--;
+        alert(`${player.name} tauscht den Song! 🔄`);
+        
+        if (deck.length > 0) {
+            pendingSong = deck.pop();
+            pendingIndex = null;
+            pendingCardActive = true;
+            pendingMarker++;
+            updateDeckCount();
+
+            destroyCurrentController();
+            const embedArea = document.getElementById('embedArea');
+            embedArea.innerHTML = `
+                <div class="embedWrap">
+                    <div class="embedOverlay" id="overlay">▶</div>
+                    <div id="spotifyEmbedTarget" style="border-radius:12px; overflow:hidden;"></div>
+                </div>
+            `;
+            createSpotifyController(pendingSong.id);
+            document.getElementById('overlay').onclick = () => {
+                if (currentController) currentController.togglePlay();
+            };
+            
+            renderTimeline();
+            renderScoreboard();
+            pushState();
+        } else {
+            alert("Der Stapel ist leer!");
+        }
+    }
+}
+
+let interventionActive = false;
+function startInterventionWindow() {
+    interventionActive = true;
+    let banner = document.getElementById("intervention-banner");
+    if (!banner) return;
+
+    let buttonsHtml = players.map(p => {
+        let t = p.tokens !== undefined ? p.tokens : 3;
+        if (t > 0) {
+            return `<button onclick="tryIntervene('${p.name}')" style="margin: 5px; background: white; color: #ff4757; font-weight: bold; padding: 8px 15px; border: none; border-radius: 5px; cursor: pointer;">⚡ ${p.name} (${t})</button>`;
+        }
+        return '';
+    }).join('');
+
+    banner.innerHTML = `
+        <p style="margin-bottom: 10px; font-weight: bold;">⚡ Falsch! Wer greift ein?</p>
+        <div>${buttonsHtml || 'Niemand hat mehr Token!'}</div>
+    `;
+    banner.style.display = "block";
+
+    setTimeout(() => {
+        if (interventionActive) {
+            interventionActive = false;
+            banner.style.display = "none";
+            // Wir lassen den Zug hier nicht automatisch beenden, damit man noch lesen kann, was die richtige Jahreszahl war.
+        }
+    }, 5000);
+}
+
+function tryIntervene(clickedName) {
+    if (!interventionActive) return;
+
+    let thiefPlayer = players.find(p => p.name === clickedName);
+    if (!thiefPlayer) return;
+
+    interventionActive = false;
+    let banner = document.getElementById("intervention-banner");
+    if (banner) banner.style.display = "none";
+
+    if (isMultiplayer && mode === 'companion') {
+        sendCompanionAction('intervene', { playerName: clickedName });
+    } else {
+        thiefPlayer.tokens--;
+        alert(`⚡ ${thiefPlayer.name} hat sich eingemischt und übernimmt den Song!`);
+        renderScoreboard();
+        pushState();
+    }
+}
+
+function resetCurrentPlacement() {
+    if (!pendingCardActive) {
+        alert("Es ist aktuell keine Karte im Spiel, die verschoben werden könnte.");
+        return;
+    }
+    
+    pendingIndex = null;
+    document.getElementById('npLabel').textContent = `${players[currentTurn].name} ist dran - Wähle einen neuen Platz in der Timeline!`;
+    
+    renderTimeline();
+    
+    if (isMultiplayer) {
+        if (mode === 'companion') {
+            db.ref('rooms/' + roomCode + '/placementRequest').set(null);
+        }
+        pushState();
+    }
+}
 </script>
 
 </body>
-
 </html>
