@@ -492,7 +492,31 @@ const winnerPhrases = [
   "Ein Ohr wie ein Luchs - Respekt!",
   "Musikwissen auf Champions-League-Niveau!",
   "So klingt ein wahrer Hit-Experte!"
+  const wrongPhrases = [
+  "Knapp daneben ist auch vorbei!",
+  "Das war wohl vor deiner Zeit...",
+  "Autsch, das tat in den Ohren weh!",
+  "Da hat dein innerer DJ wohl einen Aussetzer gehabt!",
+  "Vielleicht beim nächsten Mal weniger raten?",
+  "Das grenzt ja fast an musikalische Blasphemie!",
+  "Nicht ganz... aber schönes Lied!"
 ];
+
+const correctPhrases = [
+  "Spot on!",
+  "Sauber eingefädelt!",
+  "Da kennt sich jemand aus!",
+  "Perfekt platziert!",
+  "Ein echtes Musik-Genie am Werk!"
+];
+
+const closeToWinPhrases = [
+  "Endspurt! Mach jetzt bloß keinen Fehler!",
+  "Fast am Ziel! Riechst du schon den Sieg?",
+  "Nur noch ein kleines bisschen...",
+  "Die Spannung steigt, der Sieg ist zum Greifen nah!"
+];
+
 function randomWinnerPhrase() {
   return winnerPhrases[Math.floor(Math.random() * winnerPhrases.length)];
 }
@@ -700,18 +724,31 @@ function doReveal() {
   if (currentController) { try { currentController.pause(); } catch(e) {} }
 
   const banner = document.getElementById('resultBanner');
+  
   if (correct) {
-    banner.className = 'show ok';
-    banner.textContent = `Richtig! ${pendingSong.title} ist von ${pendingSong.year}. Die Karte gehört dir!`;
     players[currentTurn].score++;
     players[currentTurn].timeline.push(pendingSong); 
+    
+    // Zufälligen Spruch auswählen
+    let extraPhrase = correctPhrases[Math.floor(Math.random() * correctPhrases.length)];
+    
+    // Prüfen, ob der Spieler kurz vorm Sieg steht (z.B. nur noch 1 oder 2 Karten fehlen)
+    const cardsNeeded = winTarget - players[currentTurn].score;
+    if (cardsNeeded === 1 || cardsNeeded === 2) {
+      extraPhrase = closeToWinPhrases[Math.floor(Math.random() * closeToWinPhrases.length)];
+    }
+
+    banner.className = 'show ok';
+    banner.textContent = `Richtig! ${pendingSong.title} ist von ${pendingSong.year}. ${extraPhrase}`;
+    
   } else {
+    // Zufälligen Spruch für falsche Antwort
+    const extraPhrase = wrongPhrases[Math.floor(Math.random() * wrongPhrases.length)];
+    
     banner.className = 'show bad';
-    banner.textContent = `Falsch! ${pendingSong.title} ist von ${pendingSong.year}. Die Karte wird abgeworfen.`;
+    banner.textContent = `Falsch! ${pendingSong.title} ist von ${pendingSong.year}. ${extraPhrase}`;
   }
   
-  // ---> HIER IST DER WICHTIGE FIX <---
-  // Wir leeren den Zwischenspeicher, BEVOR wir die Timeline neu zeichnen
   pendingSong = null;
   pendingIndex = null;
   pendingCardActive = false;
