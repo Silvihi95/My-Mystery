@@ -160,25 +160,17 @@
     <button id="drawBtn">Nächsten Song ziehen</button>
     <button id="revealBtn" disabled>Auflösen</button> <button id="resetPlacementBtn" class="secondary" onclick="resetCurrentPlacement()" style="background:#ff9f43; color:white;">📍 Karte woanders legen</button>
     <button id="nextTurnBtn" disabled>Nächster Spieler</button>
-    <div id="player-status-panel" style="margin: 15px 0; background: rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; text-align: center;">
-      <span>Spieler: <strong id="current-player-name">-</strong></span> | 
-      <span>🎟️ Token: <strong id="current-player-tokens">3</strong></span>
-      <button onclick="triggerJokerSkip()" class="btn-joker" style="margin-left: 10px;">🔄 Song tauschen (1 Token)</button>
-  </div>
+    <div id="player-status-panel" style="margin: 15px 0;"></div>
 
   <!-- 2. Die Eingabefelder für Interpret und Songtitel beim Raten -->
   <div id="guess-input-panel" style="margin-bottom: 15px; text-align: center;">
-      <input type="text" id="input-artist" placeholder="Interpret eingeben..." class="game-input" style="padding: 5px; margin-right: 5px;">
-      <input type="text" id="input-title" placeholder="Songtitel eingeben..." class="game-input" style="padding: 5px;">
-  </div>
+        <input type="text" id="input-artist" placeholder="Interpret eingeben..." class="game-input" style="padding: 5px; margin-right: 5px;">
+        <input type="text" id="input-title" placeholder="Songtitel eingeben..." class="game-input" style="padding: 5px;">
+    </div>
 
   <!-- 3. Das Interventions-Banner (erscheint nur, wenn jemand falsch tippt) -->
-  <div id="intervention-banner" style="display: none; background: #ff4757; color: white; padding: 15px; text-align: center; border-radius: 8px; margin-bottom: 15px;">
-      <p id="intervention-text" style="margin-bottom: 10px; font-weight: bold;">⚡ Falsch! Wer setzt 1 Token zum Eingreifen ein?</p>
-      <button onclick="tryIntervene()" id="btn-intervene" style="background: white; color: #ff4757; font-weight: bold; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">
-          ⚡ JETZT EINGREIFEN (1 Token)
-      </button>
-  </div>
+<div id="intervention-banner" style="display: none; background: #ff4757; color: white; padding: 15px; text-align: center; border-radius: 8px; margin-bottom: 15px;">
+    </div>
   </div>
    <div id="timelineOwner"></div>
  <div id="timelineWrap">
@@ -275,7 +267,12 @@ function subscribeHostToActions() {
         if (!val || !val.type) return;
         
         db.ref('rooms/' + roomCode + '/actionRequest').set(null);
-        let senderPlayer = players.find(p => p.name === val.sender);
+        
+        // Host schaut jetzt einfach auf den Namen, der vom geklickten Button kommt!
+        let senderPlayer = null;
+        if (val.payload && val.payload.playerName) {
+            senderPlayer = players.find(p => p.name === val.payload.playerName);
+        }
         
         if (val.type === 'skipSong') {
             if (senderPlayer && senderPlayer.tokens > 0) senderPlayer.tokens--;
@@ -287,7 +284,6 @@ function subscribeHostToActions() {
                 pendingMarker++;
                 updateDeckCount();
                 
-                // GANZ WICHTIG: Spotify Player auf dem Haupt-Handy neu laden!
                 destroyCurrentController();
                 const embedArea = document.getElementById('embedArea');
                 embedArea.innerHTML = `
@@ -302,7 +298,7 @@ function subscribeHostToActions() {
                 };
                 
                 renderTimeline();
-                renderScoreboard(); // Updatet die Token-Anzeige
+                renderScoreboard();
                 pushState();
             }
         } 
@@ -322,12 +318,12 @@ function subscribeHostToActions() {
     });
 }
 
+// Schickt Befehle + den Namen des Buttons, der geklickt wurde, an den Host
 function sendCompanionAction(type, payload = {}) {
     if (!isMultiplayer || mode !== 'companion') return;
     db.ref('rooms/' + roomCode + '/actionRequest').set({
         type: type,
         payload: payload,
-        sender: localStorage.getItem('myPlayerName'), // GANZ WICHTIG: Hier schicken wir den Namen mit!
         timestamp: Date.now()
     });
 }
@@ -1018,53 +1014,40 @@ function getActivePlayer() {
 
 // UI aktualisieren (Token-Anzeige etc.)
 function updateUI() {
-    let displayPlayer;
+    let panel = document.getElementById("player-status-panel");
+    if (!panel) return;
 
-    // Wenn wir das 2. Handy sind, zwingen wir das System, unseren gespeicherten Namen zu nutzen
-    if (isMultiplayer && mode === 'companion') {
-        let mySavedName = localStorage.getItem('myPlayerName');
-        displayPlayer = players.find(p => p.name === mySavedName);
-    } 
+    let html = '<div style="background: rgba(255,255,255,0.1); padding: 10px; border-radius: 8px;">';
+    html += '<div style="margin-bottom: 8px; font-weight: bold; color: #ffde59;">Joker: Song tauschen (1 Token)</div>';
 
-    // Falls wir der Host sind (oder kein Name gefunden wurde), nehmen wir den, der gerade dran ist
-    if (!displayPlayer) {
-        displayPlayer = getActivePlayer(); 
-    }
-
-    // Jetzt updaten wir die Anzeige (Namen und Tokens)
-    if (displayPlayer) {
-        let nameField = document.getElementById("current-player-name");
-        let tokenField = document.getElementById("current-player-tokens");
-        
-        if (nameField) nameField.innerText = displayPlayer.name;
-        if (tokenField) {
-            tokenField.innerText = (displayPlayer.tokens !== undefined) ? displayPlayer.tokens : 3;
-        }
-    }
+    players.forEach(p => {
+        let t = p.tokens !== undefined ? p.tokens : 3;
+        html += `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px;">
+                <span>${p.name} (🎟️ ${t})</span>
+                <button onclick="triggerJokerSkip('${p.name}')" class="secondary" style="padding: 6px 12px; min-height: auto; font-size: 0.85em;" ${t <= 0 ? 'disabled' : ''}>🔄 Tauschen</button>
+            </div>
+        `;
+    });
+    html += '</div>';
+    panel.innerHTML = html;
 }
 
 // --- 1. JOKER 2: SONG ÜBERSPRINGEN ---
-// --- 1. JOKER 2: SONG ÜBERSPRINGEN ---
-function triggerJokerSkip() {
-    let myName = localStorage.getItem('myPlayerName');
-    let player = (isMultiplayer && mode === 'companion' && myName) ? players.find(p => p.name === myName) : getActivePlayer();
-    
-    if (!player) player = getActivePlayer();
+// Wird ausgelöst, wenn jemand auf seinen eigenen "Tauschen"-Button klickt
+function triggerJokerSkip(clickedName) {
+    let player = players.find(p => p.name === clickedName);
+    if (!player) return;
     if (player.tokens === undefined) player.tokens = 3;
     
-    if (player.tokens <= 0) {
-        alert("Du hast keine Token mehr übrig!");
-        return;
-    }
+    if (player.tokens <= 0) return;
     
-    // Wenn 2. Handy: Nur Signal an Host senden!
     if (isMultiplayer && mode === 'companion') {
-        alert("Du tauschst den Song! Befehl an Host gesendet... 🔄");
-        sendCompanionAction('skipSong');
+        alert("Befehl an Host gesendet... 🔄");
+        sendCompanionAction('skipSong', { playerName: clickedName });
     } else {
-        // Wenn Haupt-Handy: Selbst ausführen
         player.tokens--;
-        alert(`${player.name} hat einen Token eingesetzt, um den Song zu tauschen! 🔄`);
+        alert(`${player.name} tauscht den Song! 🔄`);
         
         if (deck.length > 0) {
             pendingSong = deck.pop();
@@ -1101,47 +1084,49 @@ let interventionActive = false;
 function startInterventionWindow() {
     interventionActive = true;
     let banner = document.getElementById("intervention-banner");
-    if (banner) banner.style.display = "block";
+    if (!banner) return;
 
-    // Nach 5 Sekunden schließt sich das Fenster automatisch, falls niemand eingreift
+    let buttonsHtml = players.map(p => {
+        let t = p.tokens !== undefined ? p.tokens : 3;
+        if (t > 0) {
+            return `<button onclick="tryIntervene('${p.name}')" style="margin: 5px; background: white; color: #ff4757; font-weight: bold; padding: 8px 15px; border: none; border-radius: 5px; cursor: pointer;">⚡ ${p.name} (${t})</button>`;
+        }
+        return '';
+    }).join('');
+
+    banner.innerHTML = `
+        <p style="margin-bottom: 10px; font-weight: bold;">⚡ Falsch! Wer greift ein?</p>
+        <div>${buttonsHtml || 'Niemand hat mehr Token!'}</div>
+    `;
+    banner.style.display = "block";
+
     setTimeout(() => {
         if (interventionActive) {
             interventionActive = false;
-            if (banner) banner.style.display = "none";
+            banner.style.display = "none";
             alert("Niemand hat eingegriffen. Der Zug ist vorbei.");
             document.getElementById('nextTurnBtn').click();
         }
     }, 5000);
 }
 
-// Ein Mitspieler klickt auf "Jetzt eingreifen"
-function tryIntervene() {
+// Wird ausgelöst, wenn jemand auf seinen Interventions-Button klickt
+function tryIntervene(clickedName) {
     if (!interventionActive) return;
 
-    let myName = localStorage.getItem('myPlayerName');
-    let thiefPlayer = (isMultiplayer && mode === 'companion' && myName) ? players.find(p => p.name === myName) : getActivePlayer();
-    
-    if (!thiefPlayer) thiefPlayer = getActivePlayer();
-    if (thiefPlayer.tokens === undefined) thiefPlayer.tokens = 3;
+    let thiefPlayer = players.find(p => p.name === clickedName);
+    if (!thiefPlayer) return;
 
-    if (thiefPlayer.tokens <= 0) {
-        alert("Du hast keine Token mehr für eine Intervention!");
-        return;
-    }
-
-    // Banner schon mal lokal ausblenden
     interventionActive = false;
     let banner = document.getElementById("intervention-banner");
     if (banner) banner.style.display = "none";
 
-    // Wenn 2. Handy: Befehl an Host senden!
     if (isMultiplayer && mode === 'companion') {
-        sendCompanionAction('intervene');
+        sendCompanionAction('intervene', { playerName: clickedName });
     } else {
-        // Wenn Haupt-Handy: Direkt abziehen und speichern
         thiefPlayer.tokens--;
-        alert(`⚡ ${thiefPlayer.name} hat sich mit 1 Token eingemischt und übernimmt den Song!`);
-        updateUI();
+        alert(`⚡ ${thiefPlayer.name} hat sich eingemischt und übernimmt den Song!`);
+        renderScoreboard();
         pushState();
     }
 }
