@@ -160,6 +160,25 @@
     <button id="drawBtn">Nächsten Song ziehen</button>
     <button id="revealBtn" disabled>Auflösen</button>
     <button id="nextTurnBtn" disabled>Nächster Spieler</button>
+    <div id="player-status-panel" style="margin: 15px 0; background: rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; text-align: center;">
+      <span>Spieler: <strong id="current-player-name">-</strong></span> | 
+      <span>🎟️ Token: <strong id="current-player-tokens">3</strong></span>
+      <button onclick="triggerJokerSkip()" class="btn-joker" style="margin-left: 10px;">🔄 Song tauschen (1 Token)</button>
+  </div>
+
+  <!-- 2. Die Eingabefelder für Interpret und Songtitel beim Raten -->
+  <div id="guess-input-panel" style="margin-bottom: 15px; text-align: center;">
+      <input type="text" id="input-artist" placeholder="Interpret eingeben..." class="game-input" style="padding: 5px; margin-right: 5px;">
+      <input type="text" id="input-title" placeholder="Songtitel eingeben..." class="game-input" style="padding: 5px;">
+  </div>
+
+  <!-- 3. Das Interventions-Banner (erscheint nur, wenn jemand falsch tippt) -->
+  <div id="intervention-banner" style="display: none; background: #ff4757; color: white; padding: 15px; text-align: center; border-radius: 8px; margin-bottom: 15px;">
+      <p id="intervention-text" style="margin-bottom: 10px; font-weight: bold;">⚡ Falsch! Wer setzt 1 Token zum Eingreifen ein?</p>
+      <button onclick="tryIntervene()" id="btn-intervene" style="background: white; color: #ff4757; font-weight: bold; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">
+          ⚡ JETZT EINGREIFEN (1 Token)
+      </button>
+  </div>
   </div>
    <div id="timelineOwner"></div>
  <div id="timelineWrap">
@@ -566,10 +585,11 @@ document.getElementById('startBtn').onclick = () => {
 
   deck = shuffle([...SONGS]);
   
-  // Jeder Spieler bekommt seinen eigenen Zeitstrahl mit einer Startkarte
+// Jeder Spieler bekommt seinen eigenen Zeitstrahl mit einer Startkarte & 3 Token
   players = names.map(n => ({
     name: n, 
     score: 1, 
+    tokens: 3, // <-- HIER ERGÄNZEN
     timeline: [deck.pop()] 
   }));
   
@@ -905,7 +925,82 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// ==========================================
+// TOKEN- & INTERVENTIONS-LOGIK (Hitster-Erweiterung)
+// ==========================================
 
+// Erweiterung der Spieler-Datenstruktur beim Start (Spieler starten mit 3 Token)
+// Hinweis: Das wird in deiner startBtn-Funktion befüllt, wir ergänzen hier die Token-Standardwerte.
+
+// Hilfsfunktion: Holt den aktuell amtierenden Spieler
+function getActivePlayer() {
+    return players[currentTurn];
+}
+
+// UI aktualisieren (Token-Anzeige etc.)
+function updateUI() {
+    let player = getActivePlayer();
+    if (player && document.getElementById("current-player-name")) {
+        document.getElementById("current-player-name").innerText = player.name;
+        document.getElementById("current-player-tokens").innerText = player.tokens || 3;
+    }
+}
+
+// --- 1. JOKER 2: SONG ÜBERSPRINGEN ---
+function triggerJokerSkip() {
+    let player = getActivePlayer();
+    if (!player.tokens) player.tokens = 3;
+    
+    if (player.tokens > 0) {
+        player.tokens--;
+        alert(`${player.name} hat einen Token eingesetzt, um den Song zu tauschen! 🔄`);
+        // Verknüpft mit deinem Button "Nächsten Song ziehen"
+        document.getElementById('drawBtn').click();
+        updateUI();
+    } else {
+        alert("Du hast keine Token mehr übrig!");
+    }
+}
+
+// --- 2. JOKER-INTERVENTION (Einmischen) ---
+let interventionActive = false;
+
+function startInterventionWindow() {
+    interventionActive = true;
+    let banner = document.getElementById("intervention-banner");
+    if (banner) banner.style.display = "block";
+
+    // Nach 5 Sekunden schließt sich das Fenster automatisch, falls niemand eingreift
+    setTimeout(() => {
+        if (interventionActive) {
+            interventionActive = false;
+            if (banner) banner.style.display = "none";
+            alert("Niemand hat eingegriffen. Der Zug ist vorbei.");
+            document.getElementById('nextTurnBtn').click();
+        }
+    }, 5000);
+}
+
+// Ein Mitspieler klickt auf "Jetzt eingreifen"
+function tryIntervene() {
+    if (!interventionActive) return;
+
+    let thiefPlayer = getActivePlayer(); // Alternativ hier den aktiven Handyspieler greifen
+
+    if (!thiefPlayer.tokens) thiefPlayer.tokens = 3;
+
+    if (thiefPlayer.tokens > 0) {
+        thiefPlayer.tokens--;
+        interventionActive = false;
+        let banner = document.getElementById("intervention-banner");
+        if (banner) banner.style.display = "none";
+
+        alert(`⚡ ${thiefPlayer.name} hat sich mit 1 Token eingemischt und übernimmt den Song!`);
+        updateUI();
+    } else {
+        alert("Du hast keine Token mehr für eine Intervention!");
+    }
+}
 
 
 </script>
