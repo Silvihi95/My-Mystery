@@ -658,6 +658,7 @@ function renderScoreboard() {
     b.innerHTML = `${p.name} <span class="count">${p.score}/${winTarget}</span>`;
     sb.appendChild(b);
   });
+  updateUI();
 }
 
 document.getElementById('drawBtn').onclick = () => {
