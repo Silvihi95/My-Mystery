@@ -282,28 +282,55 @@ function sendCompanionAction(type) {
 }
 
 async function joinRoom() {
-  const codeInput = document.getElementById('joinCodeInput').value.trim();
-  if (!/^[0-9]{4}$/.test(codeInput)) {
-    document.getElementById('joinStatus').textContent = 'Bitte den 4-stelligen Code vom Haupt-Handy eingeben.';
-    return;
-  }
-  roomCode = codeInput; mode = 'companion'; isMultiplayer = true;
-  document.getElementById('joinStatus').textContent = 'Verbinde...';
-  db = initFirebaseIfNeeded();
+    const codeInput = document.getElementById('joinCodeInput').value.trim();
+    if (!/^[0-9]{4}$/.test(codeInput)) {
+        document.getElementById('joinStatus').textContent = 'Bitte den 4-stelligen Code vom Haupt-Handy eingeben.';
+        return;
+    }
+    
+    roomCode = codeInput; 
+    mode = 'companion'; 
+    isMultiplayer = true;
+    document.getElementById('joinStatus').textContent = 'Verbinde mit Raum...';
+    db = initFirebaseIfNeeded();
 
-  document.getElementById('joinPanel').classList.add('hidden-section');
-  document.getElementById('apiSetup').classList.add('hidden-section');
-  document.getElementById('setup').classList.add('hidden-section');
-  document.getElementById('game').classList.remove('hidden-section');
-  document.getElementById('drawBtn').style.display = 'none';
-  document.getElementById('roleBanner').textContent = `Mitspieler-Handy · Raum ${roomCode}`;
-  document.getElementById('npLabel').textContent = 'Warte auf Haupt-Handy...';
+    // Wir laden einmal kurz die Spieldaten, um zu sehen, welche Spieler existieren
+    db.ref('rooms/' + roomCode).once('value', (snap) => {
+        const data = snap.val();
+        if (!data || !data.players) {
+            document.getElementById('joinStatus').textContent = 'Raum nicht gefunden oder keine Spieler da!';
+            return;
+        }
 
-  db.ref('rooms/' + roomCode).on('value', (snap) => {
-    const data = snap.val();
-    if (!data) return;
-    renderFromSnapshot(data);
-  });
+        // Wir lassen den Nutzer auf dem Handy auswählen, welcher Spieler er ist
+        let playerNames = data.players.map(p => p.name);
+        let chosenName = prompt("Mit welchem Spielernamen spielst du an diesem Gerät?\nVerfügbar: " + playerNames.join(', '));
+        
+        if (!chosenName || !playerNames.includes(chosenName.trim())) {
+            alert("Ungültiger Name! Verbindung abgebrochen.");
+            location.reload();
+            return;
+        }
+
+        // Speichern den Namen fest im Speicher des Handys
+        localStorage.setItem('myPlayerName', chosenName.trim());
+
+        // Jetzt zur Spielansicht wechseln
+        document.getElementById('joinPanel').classList.add('hidden-section');
+        document.getElementById('apiSetup').classList.add('hidden-section');
+        document.getElementById('setup').classList.add('hidden-section');
+        document.getElementById('game').classList.remove('hidden-section');
+        document.getElementById('drawBtn').style.display = 'none';
+        document.getElementById('roleBanner').textContent = `Du spielst als: ${chosenName.trim()} (Raum ${roomCode})`;
+        document.getElementById('npLabel').textContent = 'Warte auf Haupt-Handy...';
+
+        // Live-Sync starten
+        db.ref('rooms/' + roomCode).on('value', (snap) => {
+            const liveData = snap.val();
+            if (!liveData) return;
+            renderFromSnapshot(liveData);
+        });
+    });
 }
 
 function renderFromSnapshot(data) {
@@ -1012,10 +1039,14 @@ function startInterventionWindow() {
 function tryIntervene() {
     if (!interventionActive) return;
 
-    // Im Mehrspieler-Modus (2. Handy) nehmen wir den Namen des aktuellen Handys, 
-    // ansonsten den aktiven Spieler
-    let thiefPlayerName = (isMultiplayer && mode === 'companion') ? localStorage.getItem('myPlayerName') : getActivePlayer().name;
-    let thiefPlayer = players.find(p => p.name === thiefPlayerName) || getActivePlayer();
+    // Holt den Namen, den du beim Verbinden eingegeben hast
+    let myName = localStorage.getItem('myPlayerName');
+    let thiefPlayer = players.find(p => p.name === myName);
+
+    // Falls kein Name gefunden wurde (z.B. auf dem Host-Handy geklickt), nimm den aktuellen
+    if (!thiefPlayer) {
+        thiefPlayer = getActivePlayer();
+    }
 
     if (!thiefPlayer.tokens) thiefPlayer.tokens = 3;
 
