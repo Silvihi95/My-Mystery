@@ -268,40 +268,57 @@ function subscribeHostToPlacement() {
 }
 
 function subscribeHostToActions() {
-    if (mode !== 'host') return; // Nur der Host darf Befehle ausführen
+    if (mode !== 'host') return;
     
     db.ref('rooms/' + roomCode + '/actionRequest').on('value', (snap) => {
         const val = snap.val();
         if (!val || !val.type) return;
         
-        // Befehl direkt löschen, damit er nicht doppelt ausgeführt wird
         db.ref('rooms/' + roomCode + '/actionRequest').set(null);
-        
-        // Finde heraus, wer geklickt hat
         let senderPlayer = players.find(p => p.name === val.sender);
         
         if (val.type === 'skipSong') {
-            // Token dem richtigen Spieler abziehen
-            if (senderPlayer && senderPlayer.tokens > 0) {
-                senderPlayer.tokens--;
-            }
-            // Song tauschen
+            if (senderPlayer && senderPlayer.tokens > 0) senderPlayer.tokens--;
+            
             if (deck.length > 0) {
                 pendingSong = deck.pop();
                 pendingIndex = null;
                 pendingCardActive = true;
                 pendingMarker++;
                 updateDeckCount();
+                
+                // GANZ WICHTIG: Spotify Player auf dem Haupt-Handy neu laden!
+                destroyCurrentController();
+                const embedArea = document.getElementById('embedArea');
+                embedArea.innerHTML = `
+                    <div class="embedWrap">
+                        <div class="embedOverlay" id="overlay">▶</div>
+                        <div id="spotifyEmbedTarget" style="border-radius:12px; overflow:hidden;"></div>
+                    </div>
+                `;
+                createSpotifyController(pendingSong.id);
+                document.getElementById('overlay').onclick = () => {
+                    if (currentController) currentController.togglePlay();
+                };
+                
                 renderTimeline();
+                renderScoreboard(); // Updatet die Token-Anzeige
                 pushState();
             }
         } 
-        else if (val.type === 'reveal') {
-            doReveal();
-        } 
-        else if (val.type === 'nextTurn') {
-            doNextTurn();
+        else if (val.type === 'intervene') {
+            if (senderPlayer && senderPlayer.tokens > 0) {
+                senderPlayer.tokens--;
+                interventionActive = false;
+                let banner = document.getElementById("intervention-banner");
+                if (banner) banner.style.display = "none";
+                alert(`⚡ ${senderPlayer.name} hat sich mit 1 Token eingemischt!`);
+                renderScoreboard();
+                pushState();
+            }
         }
+        else if (val.type === 'reveal') doReveal();
+        else if (val.type === 'nextTurn') doNextTurn();
     });
 }
 
@@ -1027,51 +1044,54 @@ function updateUI() {
 }
 
 // --- 1. JOKER 2: SONG ÜBERSPRINGEN ---
+// --- 1. JOKER 2: SONG ÜBERSPRINGEN ---
 function triggerJokerSkip() {
     let myName = localStorage.getItem('myPlayerName');
-    let player = myName ? players.find(p => p.name === myName) : getActivePlayer();
+    let player = (isMultiplayer && mode === 'companion' && myName) ? players.find(p => p.name === myName) : getActivePlayer();
     
     if (!player) player = getActivePlayer();
-    if (!player.tokens) player.tokens = 3;
+    if (player.tokens === undefined) player.tokens = 3;
     
-    if (player.tokens > 0) {
+    if (player.tokens <= 0) {
+        alert("Du hast keine Token mehr übrig!");
+        return;
+    }
+    
+    // Wenn 2. Handy: Nur Signal an Host senden!
+    if (isMultiplayer && mode === 'companion') {
+        alert("Du tauschst den Song! Befehl an Host gesendet... 🔄");
+        sendCompanionAction('skipSong');
+    } else {
+        // Wenn Haupt-Handy: Selbst ausführen
         player.tokens--;
         alert(`${player.name} hat einen Token eingesetzt, um den Song zu tauschen! 🔄`);
         
-        // Wenn wir auf dem Companion-Handy sind, sagen wir dem Host, dass er den Song wechseln soll
-        if (isMultiplayer && mode === 'companion') {
-            sendCompanionAction('skipSong');
-        } else {
-            // Host-Logik: Nächsten Song ziehen
-            if (deck.length > 0) {
-                pendingSong = deck.pop();
-                pendingIndex = null;
-                pendingCardActive = true;
-                pendingMarker++;
-                updateDeckCount();
+        if (deck.length > 0) {
+            pendingSong = deck.pop();
+            pendingIndex = null;
+            pendingCardActive = true;
+            pendingMarker++;
+            updateDeckCount();
 
-                destroyCurrentController();
-                const embedArea = document.getElementById('embedArea');
-                embedArea.innerHTML = `
-                    <div class="embedWrap">
-                        <div class="embedOverlay" id="overlay">▶</div>
-                        <div id="spotifyEmbedTarget" style="border-radius:12px; overflow:hidden;"></div>
-                    </div>
-                `;
-                createSpotifyController(pendingSong.id);
-                document.getElementById('overlay').onclick = () => {
-                    if (currentController) currentController.togglePlay();
-                };
-                
-                renderTimeline();
-                updateUI();
-                pushState();
-            } else {
-                alert("Der Stapel ist leer!");
-            }
+            destroyCurrentController();
+            const embedArea = document.getElementById('embedArea');
+            embedArea.innerHTML = `
+                <div class="embedWrap">
+                    <div class="embedOverlay" id="overlay">▶</div>
+                    <div id="spotifyEmbedTarget" style="border-radius:12px; overflow:hidden;"></div>
+                </div>
+            `;
+            createSpotifyController(pendingSong.id);
+            document.getElementById('overlay').onclick = () => {
+                if (currentController) currentController.togglePlay();
+            };
+            
+            renderTimeline();
+            renderScoreboard();
+            pushState();
+        } else {
+            alert("Der Stapel ist leer!");
         }
-    } else {
-        alert("Du hast keine Token mehr übrig!");
     }
 }
 
@@ -1098,28 +1118,31 @@ function startInterventionWindow() {
 function tryIntervene() {
     if (!interventionActive) return;
 
-    // Holt den Namen, den du beim Verbinden eingegeben hast
     let myName = localStorage.getItem('myPlayerName');
-    let thiefPlayer = players.find(p => p.name === myName);
+    let thiefPlayer = (isMultiplayer && mode === 'companion' && myName) ? players.find(p => p.name === myName) : getActivePlayer();
+    
+    if (!thiefPlayer) thiefPlayer = getActivePlayer();
+    if (thiefPlayer.tokens === undefined) thiefPlayer.tokens = 3;
 
-    // Falls kein Name gefunden wurde (z.B. auf dem Host-Handy geklickt), nimm den aktuellen
-    if (!thiefPlayer) {
-        thiefPlayer = getActivePlayer();
+    if (thiefPlayer.tokens <= 0) {
+        alert("Du hast keine Token mehr für eine Intervention!");
+        return;
     }
 
-    if (!thiefPlayer.tokens) thiefPlayer.tokens = 3;
+    // Banner schon mal lokal ausblenden
+    interventionActive = false;
+    let banner = document.getElementById("intervention-banner");
+    if (banner) banner.style.display = "none";
 
-    if (thiefPlayer.tokens > 0) {
+    // Wenn 2. Handy: Befehl an Host senden!
+    if (isMultiplayer && mode === 'companion') {
+        sendCompanionAction('intervene');
+    } else {
+        // Wenn Haupt-Handy: Direkt abziehen und speichern
         thiefPlayer.tokens--;
-        interventionActive = false;
-        let banner = document.getElementById("intervention-banner");
-        if (banner) banner.style.display = "none";
-
         alert(`⚡ ${thiefPlayer.name} hat sich mit 1 Token eingemischt und übernimmt den Song!`);
         updateUI();
-        if (isMultiplayer && mode === 'host') pushState();
-    } else {
-        alert("Du hast keine Token mehr für eine Intervention!");
+        pushState();
     }
 }
 // Setzt die Platzierung der aktuellen Karte zurück, damit sie woanders hingelegt werden kann
