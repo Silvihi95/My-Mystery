@@ -158,7 +158,7 @@
   <div id="deckCount"></div>
   <div id="controls">
     <button id="drawBtn">Nächsten Song ziehen</button>
-    <button id="revealBtn" disabled>Auflösen</button>
+    <button id="revealBtn" disabled>Auflösen</button> <button id="resetPlacementBtn" class="secondary" onclick="resetCurrentPlacement()" style="background:#ff9f43; color:white;">📍 Karte woanders legen</button>
     <button id="nextTurnBtn" disabled>Nächster Spieler</button>
     <div id="player-status-panel" style="margin: 15px 0; background: rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; text-align: center;">
       <span>Spieler: <strong id="current-player-name">-</strong></span> | 
@@ -954,10 +954,36 @@ function triggerJokerSkip() {
     
     if (player.tokens > 0) {
         player.tokens--;
-        alert(`${player.name} hat einen Token eingesetzt, um den Song zu tauschen! 🔄`);
-        // Verknüpft mit deinem Button "Nächsten Song ziehen"
-        document.getElementById('drawBtn').click();
-        updateUI();
+        alert(`${player.name} hat einen Token eingesetzt, um den Song zu tauschen! 3`);
+        
+        // Einen neuen Song aus dem Stapel ziehen, falls vorhanden
+        if (deck.length > 0) {
+            pendingSong = deck.pop();
+            pendingIndex = null;
+            pendingCardActive = true;
+            pendingMarker++;
+            updateDeckCount();
+
+            // Controller für den neuen Song starten
+            destroyCurrentController();
+            const embedArea = document.getElementById('embedArea');
+            embedArea.innerHTML = `
+                <div class="embedWrap">
+                    <div class="embedOverlay" id="overlay">▶</div>
+                    <div id="spotifyEmbedTarget" style="border-radius:12px; overflow:hidden;"></div>
+                </div>
+            `;
+            createSpotifyController(pendingSong.id);
+            document.getElementById('overlay').onclick = () => {
+                if (currentController) currentController.togglePlay();
+            };
+            
+            renderTimeline();
+            updateUI();
+            if (isMultiplayer && mode === 'host') pushState();
+        } else {
+            alert("Der Stapel ist leer! Es kann kein Song mehr getauscht werden.");
+        }
     } else {
         alert("Du hast keine Token mehr übrig!");
     }
@@ -986,7 +1012,10 @@ function startInterventionWindow() {
 function tryIntervene() {
     if (!interventionActive) return;
 
-    let thiefPlayer = getActivePlayer(); // Alternativ hier den aktiven Handyspieler greifen
+    // Im Mehrspieler-Modus (2. Handy) nehmen wir den Namen des aktuellen Handys, 
+    // ansonsten den aktiven Spieler
+    let thiefPlayerName = (isMultiplayer && mode === 'companion') ? localStorage.getItem('myPlayerName') : getActivePlayer().name;
+    let thiefPlayer = players.find(p => p.name === thiefPlayerName) || getActivePlayer();
 
     if (!thiefPlayer.tokens) thiefPlayer.tokens = 3;
 
@@ -998,11 +1027,30 @@ function tryIntervene() {
 
         alert(`⚡ ${thiefPlayer.name} hat sich mit 1 Token eingemischt und übernimmt den Song!`);
         updateUI();
+        if (isMultiplayer && mode === 'host') pushState();
     } else {
         alert("Du hast keine Token mehr für eine Intervention!");
     }
 }
-
+// Setzt die Platzierung der aktuellen Karte zurück, damit sie woanders hingelegt werden kann
+function resetCurrentPlacement() {
+    if (!pendingCardActive) {
+        alert("Es ist aktuell keine Karte im Spiel, die verschoben werden könnte.");
+        return;
+    }
+    
+    pendingIndex = null; // Setzt den gewählten Slot auf "nicht ausgewählt" zurück
+    document.getElementById('npLabel').textContent = `${players[currentTurn].name} ist dran - Wähle einen neuen Platz in der Timeline!`;
+    
+    renderTimeline();
+    
+    if (isMultiplayer) {
+        if (mode === 'companion') {
+            db.ref('rooms/' + roomCode + '/placementRequest').set(null);
+        }
+        pushState();
+    }
+}
 
 </script>
 
