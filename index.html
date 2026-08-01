@@ -268,14 +268,24 @@ function subscribeHostToPlacement() {
 }
 
 function subscribeHostToActions() {
+    if (mode !== 'host') return; // Nur der Host darf Befehle ausführen
+    
     db.ref('rooms/' + roomCode + '/actionRequest').on('value', (snap) => {
         const val = snap.val();
         if (!val || !val.type) return;
+        
+        // Befehl direkt löschen, damit er nicht doppelt ausgeführt wird
         db.ref('rooms/' + roomCode + '/actionRequest').set(null);
-        if (val.type === 'reveal') doReveal();
-        else if (val.type === 'nextTurn') doNextTurn();
-        else if (val.type === 'skipSong') {
-            // Führt den Song-Wechsel auf dem Host aus und synchronisiert
+        
+        // Finde heraus, wer geklickt hat
+        let senderPlayer = players.find(p => p.name === val.sender);
+        
+        if (val.type === 'skipSong') {
+            // Token dem richtigen Spieler abziehen
+            if (senderPlayer && senderPlayer.tokens > 0) {
+                senderPlayer.tokens--;
+            }
+            // Song tauschen
             if (deck.length > 0) {
                 pendingSong = deck.pop();
                 pendingIndex = null;
@@ -285,12 +295,24 @@ function subscribeHostToActions() {
                 renderTimeline();
                 pushState();
             }
+        } 
+        else if (val.type === 'reveal') {
+            doReveal();
+        } 
+        else if (val.type === 'nextTurn') {
+            doNextTurn();
         }
     });
 }
 
-function sendCompanionAction(type) {
-  db.ref('rooms/' + roomCode + '/actionRequest').set({ type, ts: Date.now() });
+function sendCompanionAction(type, payload = {}) {
+    if (!isMultiplayer || mode !== 'companion') return;
+    db.ref('rooms/' + roomCode + '/actionRequest').set({
+        type: type,
+        payload: payload,
+        sender: localStorage.getItem('myPlayerName'), // GANZ WICHTIG: Hier schicken wir den Namen mit!
+        timestamp: Date.now()
+    });
 }
 
 async function joinRoom() {
@@ -334,7 +356,7 @@ async function joinRoom() {
         document.getElementById('game').classList.remove('hidden-section');
         document.getElementById('drawBtn').style.display = 'none';
         document.getElementById('roleBanner').textContent = `Du spielst als: ${chosenName.trim()} (Raum ${roomCode})`;
-        document.getElementById('npLabel').textContent = 'Warte auf Haupt-Handy...';
+        document.getElementById('npLabel').innerHTML = `<span style="color:red;">Eingeloggt als: ${chosenName.trim()}</span>`;
 
         // Live-Sync starten
         db.ref('rooms/' + roomCode).on('value', (snap) => {
@@ -979,14 +1001,28 @@ function getActivePlayer() {
 
 // UI aktualisieren (Token-Anzeige etc.)
 function updateUI() {
-    let myName = (isMultiplayer && mode === 'companion') ? localStorage.getItem('myPlayerName') : null;
-    let player = myName ? players.find(p => p.name === myName) : getActivePlayer();
-    
-    if (!player) player = getActivePlayer();
+    let displayPlayer;
 
-    if (player && document.getElementById("current-player-name")) {
-        document.getElementById("current-player-name").innerText = player.name;
-        document.getElementById("current-player-tokens").innerText = player.tokens !== undefined ? player.tokens : 3;
+    // Wenn wir das 2. Handy sind, zwingen wir das System, unseren gespeicherten Namen zu nutzen
+    if (isMultiplayer && mode === 'companion') {
+        let mySavedName = localStorage.getItem('myPlayerName');
+        displayPlayer = players.find(p => p.name === mySavedName);
+    } 
+
+    // Falls wir der Host sind (oder kein Name gefunden wurde), nehmen wir den, der gerade dran ist
+    if (!displayPlayer) {
+        displayPlayer = getActivePlayer(); 
+    }
+
+    // Jetzt updaten wir die Anzeige (Namen und Tokens)
+    if (displayPlayer) {
+        let nameField = document.getElementById("current-player-name");
+        let tokenField = document.getElementById("current-player-tokens");
+        
+        if (nameField) nameField.innerText = displayPlayer.name;
+        if (tokenField) {
+            tokenField.innerText = (displayPlayer.tokens !== undefined) ? displayPlayer.tokens : 3;
+        }
     }
 }
 
