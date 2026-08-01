@@ -268,13 +268,25 @@ function subscribeHostToPlacement() {
 }
 
 function subscribeHostToActions() {
-  db.ref('rooms/' + roomCode + '/actionRequest').on('value', (snap) => {
-    const val = snap.val();
-    if (!val || !val.type) return;
-    db.ref('rooms/' + roomCode + '/actionRequest').set(null);
-    if (val.type === 'reveal') doReveal();
-    else if (val.type === 'nextTurn') doNextTurn();
-  });
+    db.ref('rooms/' + roomCode + '/actionRequest').on('value', (snap) => {
+        const val = snap.val();
+        if (!val || !val.type) return;
+        db.ref('rooms/' + roomCode + '/actionRequest').set(null);
+        if (val.type === 'reveal') doReveal();
+        else if (val.type === 'nextTurn') doNextTurn();
+        else if (val.type === 'skipSong') {
+            // Führt den Song-Wechsel auf dem Host aus und synchronisiert
+            if (deck.length > 0) {
+                pendingSong = deck.pop();
+                pendingIndex = null;
+                pendingCardActive = true;
+                pendingMarker++;
+                updateDeckCount();
+                renderTimeline();
+                pushState();
+            }
+        }
+    });
 }
 
 function sendCompanionAction(type) {
@@ -967,49 +979,60 @@ function getActivePlayer() {
 
 // UI aktualisieren (Token-Anzeige etc.)
 function updateUI() {
-    let player = getActivePlayer();
+    let myName = (isMultiplayer && mode === 'companion') ? localStorage.getItem('myPlayerName') : null;
+    let player = myName ? players.find(p => p.name === myName) : getActivePlayer();
+    
+    if (!player) player = getActivePlayer();
+
     if (player && document.getElementById("current-player-name")) {
         document.getElementById("current-player-name").innerText = player.name;
-        document.getElementById("current-player-tokens").innerText = player.tokens || 3;
+        document.getElementById("current-player-tokens").innerText = player.tokens !== undefined ? player.tokens : 3;
     }
 }
 
 // --- 1. JOKER 2: SONG ÜBERSPRINGEN ---
 function triggerJokerSkip() {
-    let player = getActivePlayer();
+    let myName = localStorage.getItem('myPlayerName');
+    let player = myName ? players.find(p => p.name === myName) : getActivePlayer();
+    
+    if (!player) player = getActivePlayer();
     if (!player.tokens) player.tokens = 3;
     
     if (player.tokens > 0) {
         player.tokens--;
-        alert(`${player.name} hat einen Token eingesetzt, um den Song zu tauschen! 3`);
+        alert(`${player.name} hat einen Token eingesetzt, um den Song zu tauschen! 🔄`);
         
-        // Einen neuen Song aus dem Stapel ziehen, falls vorhanden
-        if (deck.length > 0) {
-            pendingSong = deck.pop();
-            pendingIndex = null;
-            pendingCardActive = true;
-            pendingMarker++;
-            updateDeckCount();
-
-            // Controller für den neuen Song starten
-            destroyCurrentController();
-            const embedArea = document.getElementById('embedArea');
-            embedArea.innerHTML = `
-                <div class="embedWrap">
-                    <div class="embedOverlay" id="overlay">▶</div>
-                    <div id="spotifyEmbedTarget" style="border-radius:12px; overflow:hidden;"></div>
-                </div>
-            `;
-            createSpotifyController(pendingSong.id);
-            document.getElementById('overlay').onclick = () => {
-                if (currentController) currentController.togglePlay();
-            };
-            
-            renderTimeline();
-            updateUI();
-            if (isMultiplayer && mode === 'host') pushState();
+        // Wenn wir auf dem Companion-Handy sind, sagen wir dem Host, dass er den Song wechseln soll
+        if (isMultiplayer && mode === 'companion') {
+            sendCompanionAction('skipSong');
         } else {
-            alert("Der Stapel ist leer! Es kann kein Song mehr getauscht werden.");
+            // Host-Logik: Nächsten Song ziehen
+            if (deck.length > 0) {
+                pendingSong = deck.pop();
+                pendingIndex = null;
+                pendingCardActive = true;
+                pendingMarker++;
+                updateDeckCount();
+
+                destroyCurrentController();
+                const embedArea = document.getElementById('embedArea');
+                embedArea.innerHTML = `
+                    <div class="embedWrap">
+                        <div class="embedOverlay" id="overlay">▶</div>
+                        <div id="spotifyEmbedTarget" style="border-radius:12px; overflow:hidden;"></div>
+                    </div>
+                `;
+                createSpotifyController(pendingSong.id);
+                document.getElementById('overlay').onclick = () => {
+                    if (currentController) currentController.togglePlay();
+                };
+                
+                renderTimeline();
+                updateUI();
+                pushState();
+            } else {
+                alert("Der Stapel ist leer!");
+            }
         }
     } else {
         alert("Du hast keine Token mehr übrig!");
