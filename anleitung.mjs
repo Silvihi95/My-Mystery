@@ -1,32 +1,35 @@
 export const guide = [
-  ['Vor dem Spiel', [
-    'My-Mystery ist für zwei bis zwanzig aktive Personen gedacht. Plant 30–90 Minuten für den Ermittlermodus oder 90–120 Minuten für das Krimidinner ein. Jede Person braucht ein eigenes Smartphone, Tablet oder Browserprofil. Für kleine Runden genügen die persönlichen Geräte. Im Krimidinner könnt ihr zusätzlich ein Tablet im Querformat, einen Laptop oder einen Fernseher als Spielbildschirm nutzen.',
-    'Öffnet auf allen Geräten dieselbe Webadresse. Für GitHub Pages braucht ihr Internet und einen eingerichteten Firebase-Spielserver. Beim lokalen Node-Spielserver müssen alle Geräte denselben Server im gemeinsamen WLAN erreichen. Haltet das Gerät mit dem lokalen Server eingeschaltet.'
+  ['Fall und Spielmodus wählen', [
+    'Die Fallbibliothek zeigt sechs Kriminalfälle. Filtert nach Schwierigkeit, Spielerzahl, Spielmodus oder Zeit. Gruppengröße und Zeit müssen zum selben Modus passen. Wählt eine Fallkarte und anschließend den Spielmodus.',
+    'Im Ermittlermodus spielen zwei bis sieben Personen gemeinsam. Jede Person hat eine eigene Ermittlungsaufgabe. Im Krimidinner spielen acht bis zwanzig Personen individuelle Rollen. In beiden Modi verwendet jede Person ihr eigenes Smartphone, Tablet oder Browserprofil.',
+    'Die Dauer hängt von Fall, Modus und Gruppengröße ab. Die angegebenen Zeitfenster reichen insgesamt von 30 bis 120 Minuten für Ermittlungen und von 90 bis 180 Minuten für Krimidinner. Die Fälle haben voneinander unabhängige Fassungen für die beiden Modi.'
   ]],
-  ['Raum und Einladungen', [
-    'Wählt auf der Startseite einen Modus und „Spielraum erstellen“. Tragt die tatsächliche Spielerzahl und eure Wunschdauer ein. Unter „Weitere Einstellungen“ könnt ihr einen Termin setzen, Timer-Übergänge ändern und festlegen, ob das erstellende Gerät mitspielt. Normalerweise ist die erstellende Person ebenfalls aktiv.',
-    'Teilt den Raumcode, den QR-Code oder den Beitrittslink. Namen müssen innerhalb einer Runde eindeutig sein. Bestätigt „Ich bin bereit“. Sobald alle Plätze besetzt und alle bereit sind, startet die erstellende Person die Runde. Bei einem geplanten Termin bleiben die Rollen bis zum Startzeitpunkt gesperrt. Der optionale Bildschirm-Link öffnet eine reine öffentliche Ansicht und belegt keinen Spielerplatz.',
-    '„Spieler einladen“ reserviert einen Platz und erstellt einen persönlichen Link. Im Krimidinner lässt sich dabei eine öffentliche Rolle reservieren, auch per Zufall. Eine zugewiesene Rolle und der Kostümvorschlag erscheinen in der Einladung. Teilt einen persönlichen Link jeweils nur mit der vorgesehenen Person.'
+  ['Raum erstellen und beitreten', [
+    'Wählt nach der Fallauswahl die tatsächliche Gruppengröße und die gewünschte Spieldauer. Unter „Weitere Einstellungen“ lässt sich ein Termin festlegen. Dort entscheidet ihr auch, ob Kapitel automatisch wechseln und ob das erstellende Gerät mitspielt.',
+    'Teilt den Raumcode, den QR-Code oder den Beitrittslink. Die richtige Fallfassung folgt automatisch aus dem Code. Namen müssen innerhalb einer Runde eindeutig sein. Sobald alle Plätze besetzt und alle bereit sind, startet die erstellende Person die Runde. Bei einem Termin bleiben die Rollen bis zum Startzeitpunkt gesperrt.',
+    '„Spieler einladen“ kann Plätze über persönliche Links reservieren. Im Krimidinner lässt sich dabei eine öffentliche Rolle auswählen oder zufällig zuweisen. Die vollständige Rollenakte erscheint erst nach dem Start. Teilt persönliche Links jeweils nur mit der vorgesehenen Person.'
   ]],
   ['Ermittlermodus', [
-    'Alle 2–7 Personen ermitteln gemeinsam. Ihr braucht keine realen Verdächtigen und keine Spielleitung. Nach der Einführung folgen vier Kapitel und das Finale. Achtet darauf, welche Hinweise eine Aussage belegen und welche ihr nur gehört habt.',
-    'Unter „Verhöre“ wählt ihr Fragen aus. Eine Antwort landet in der gemeinsamen Akte. Manche Anschlussfragen werden erst nach einem früheren Gespräch verfügbar. Unter „Aufgaben“ findet ihr ein Teamrätsel und eine persönliche Aufgabe. Das Teamrätsel ist in kleinen Runden kürzer. Die benötigten Beweise erscheinen im Laufe des Spiels.'
+    'Ihr ermittelt gemeinsam gegen virtuelle Verdächtige. Unter „Verhöre“ wählt ihr Fragen aus. Eine Antwort landet in der gemeinsamen Akte. Anschlussfragen können ein vorheriges Gespräch und ein bestimmtes Kapitel voraussetzen.',
+    'Unter „Aufgaben“ findet ihr eine persönliche Aufgabe und später das Teamrätsel. Prüft die Belege, ordnet die relevanten Zeitmarken und formuliert eure Schlussfolgerung für die Abstimmung. Kleine Teams erhalten eine kürzere Rekonstruktion.'
   ]],
   ['Krimidinner', [
-    'Alle 8–20 Personen spielen eine fiktive Rolle. Lest „Meine Rolle“ privat und verwendet bei der Vorstellungsrunde ausschließlich die öffentliche Vita. Bleibt auch nach der ersten Verdächtigung am Tisch und besprecht eure Beobachtungen in der Rolle. Die vier Kapitel geben euch Gesprächsimpulse.',
-    'Eigene Kapitelinfos, Missionen und private Beweise erscheinen in eurer Rolle. Ab Kapitel 2 könnt ihr private Nachrichten senden. Freigegebene persönliche Hinweise lassen sich anhängen oder bewusst mit der gesamten Gruppe teilen. Erfüllte Nebenmissionen markiert ihr in der eigenen Akte.'
+    'Alle erhalten eine eigene Rolle. Verwendet bei der Vorstellungsrunde die öffentliche Vita. Lest persönliche Hintergrundinformationen, Alibis und Geheimnisse für euch. Die Karte „Meine Rolle“ zeigt, welche Missionen im aktuellen Kapitel offen sind.',
+    'Teilt Beobachtungen durch Gespräche oder über die Raum-Nachrichten. Private Beweise lassen sich gezielt weiterleiten oder bewusst auf der gemeinsamen Ermittlungswand veröffentlichen. Erledigte Nebenmissionen markiert ihr in der eigenen Akte.'
   ]],
-  ['Gemeinsame Akte und private Notizen', [
-    'Die Ermittlungswand zeigt öffentliche Personen, Beweise und einen Zeitstrahl. Tippt auf ein Dokument, um es zu vergrößern oder im Vollbild zu sehen. Markierungen und Verknüpfungen sind für die Runde sichtbar. Unter „Notizen“ könnt ihr ausschließlich für euch selbst schreiben und mit „Notizen speichern“ sichern.',
-    'Mit dem Bildschirm-Link kann jede Runde ihre öffentliche Akte auf einem zusätzlichen Gerät zeigen. Für Kapitelwechsel, Pause und Verlängerung verwendet die erstellende Person ihre Raumverwaltung. Automatische Wechsel können im erstellten Raum aktiviert sein. Bei Bedarf verlängert die Raumverwaltung das aktuelle Kapitel.'
+  ['Kapitel, Beweise und Spielbildschirm', [
+    'Nach der Einführung folgen vier Ermittlungskapitel und die Abstimmung. Unter der Kapitelanzeige findet ihr den aktuellen Stand. Gesprächsimpulse zeigen, was sich in der laufenden Phase besprechen lässt. Der Timer ist für alle Geräte synchronisiert.',
+    'Auf der Ermittlungswand könnt ihr Beweise öffnen, vergrößern, markieren und miteinander verknüpfen. Neu freigegebene Beweise sind gekennzeichnet. Die eigenen Notizen bleiben privat und lassen sich mit „Notizen speichern“ sichern.',
+    'Ein zusätzlicher Spielbildschirm ist optional. Öffnet den Bildschirm-Link auf einem iPad im Querformat, Laptop oder Fernseher. So bleibt das zentrale Display bei den öffentlichen Inhalten und belegt keinen Spielerplatz. Die Raumverwaltung kann pausieren, verlängern oder einen Übergang auslösen.'
   ]],
-  ['Abstimmung und Auswertung', [
-    'Wählt am Ende verbindlich eine verdächtigte Person, ein Motiv und optional bis zu zwei freigegebene Beweise. Andere Stimmen bleiben bis zur Auswertung verborgen. Die Gruppe sieht den Abstimmungsfortschritt. Sobald alle Stimmen da sind oder die Abstimmung geschlossen wird, kann die gemeinsame Auflösung gelesen oder vorgelesen werden.',
-    'Ein richtiger Täter bringt vier Punkte, das richtige Motiv zwei. Jeder entscheidende Beweis und jede erledigte Aufgabe oder Nebenmission bringen je einen Punkt. Im Krimidinner zählt auch, ob es der Täterrolle gelungen ist, die Mehrheit der abgegebenen Ermittlerstimmen auf eine andere Spur zu lenken. Danach könnt ihr freiwillig über die beste schauspielerische Leistung abstimmen.'
+  ['Abstimmung und Auflösung', [
+    'Stimmt einzeln und verdeckt über Täter und Motiv ab. Je nach Fall gehört eine kurze Begründung zur Stimme. Optional könnt ihr bis zu zwei freigegebene Beweise auswählen. Die Gruppe sieht vor der Auflösung nur den Fortschritt.',
+    'Ein richtiger Täter bringt vier Punkte, das richtige Motiv zwei. Jeder entscheidende Beweis und jede erledigte Aufgabe oder Nebenmission bringen je einen Punkt. Nach dem Finale werden die Auflösung und die Ergebnisse angezeigt. Im Krimidinner könnt ihr zusätzlich über die beste schauspielerische Leistung abstimmen.'
   ]],
-  ['Pause, Wiederbeitritt und Installation', [
-    'Bei einem Verbindungsverlust bleibt der letzte synchronisierte Bildschirm sichtbar. Lasst die Seite offen oder ladet sie nach Wiederherstellung der Verbindung neu. Wählt auf der Startseite „Gespeichertes Spiel fortsetzen“. Verwendet dasselbe Browserprofil. Wenn dessen Websitedaten gelöscht werden oder ihr das Gerät wechselt, fehlt euch die bisherige anonyme Anmeldung.',
-    'Android und Chrome können „App installieren“ anzeigen. In Safari auf iOS oder iPadOS verwendet ihr Teilen und „Zum Home-Bildschirm“. Öffnet die App und meldet euch in der gewünschten Browseransicht an, bevor ihr einem Raum beitretet. Beitritte, Nachrichten und Stimmen müssen den Spielserver erreichen.',
-    'Aktiviert Musik, Wind und Signaltöne unter „Einstellungen“. Die Sprachausgabe nutzt die Stimmen des Browsers. Für Kapitel und Auflösung gibt es außerdem eine Vorlesetaste. Wenn das Gerät die Audioausgabe erst nach einer Berührung erlaubt, tippt ihr einmal im Fenster. Alle Kapiteltexte bleiben lesbar.'
+  ['Installation und Wiederverbindung', [
+    'Öffnet überall dieselbe Webadresse. Auf GitHub Pages braucht ihr Internet und einen erreichbaren Firebase-Spielserver. Beim lokalen Node-Spielserver müssen alle Geräte den gleichen Rechner im privaten WLAN erreichen.',
+    'Auf Android und in Chromium-Browsern könnt ihr die App über „App installieren“ zum Gerät hinzufügen. In Safari auf iPhone oder iPad verwendet ihr Teilen und „Zum Home-Bildschirm“. Öffnet die gewünschte Browseransicht oder installierte App vor dem Beitritt.',
+    'Bei Verbindungsverlust bleibt der letzte synchronisierte Stand sichtbar. Ladet die Seite nach Wiederherstellung der Verbindung bei Bedarf neu und wählt „Gespeichertes Spiel fortsetzen“. Verwendet das gleiche Browserprofil. Startseite und Anleitung bleiben nach der Installation offline zugänglich. Spielaktionen benötigen den Server.',
+    'Musik, Wind und Signaltöne lassen sich in den Einstellungen aktivieren. Wenn der Browser die Audiowiedergabe erst nach Berührung erlaubt, tippt einmal ins Fenster. Die Kapiteltexte lassen sich auch vorlesen.'
   ]]
 ];

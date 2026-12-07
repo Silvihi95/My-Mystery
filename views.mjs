@@ -1,4 +1,5 @@
 import {guide} from './anleitung.mjs';
+import {catalog,caseById,compatible} from './fallbibliothek.mjs';
 export const e=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const icons={
   arrow:'<path d="M5 12h14m-7-7 7 7-7 7"/>',chevron:'<path d="m9 18 6-6-6-6"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9m-4-12a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/>',
@@ -21,7 +22,17 @@ export const modes={
   dinner:{label:'Krimidinner',sub:'Rollen spielen',players:'8–20 Spieler',time:'90–120 Min.',min:8,max:20,icon:'dinner'}
 };
 const modeOrder=['investigation','dinner'];
-export const duration=(mode,n)=>mode==='investigation'?35+(n-2)*9:90+Math.round((n-8)*2.5);
+export function duration(mode,n,id='snow') {
+  if(id==='snow') return mode==='investigation'?35+(n-2)*9:90+Math.round((n-8)*2.5);
+  const [min,max]=caseById(id)[mode];
+  const fraction=mode==='investigation'?(n-2)/5:(n-8)/12;
+  return Math.round((min+(max-min)*(.2+.65*fraction))/5)*5;
+}
+const range=([min,max])=>min+'–'+max+' Min.';
+const theme=id=>{
+  const c=caseById(id);
+  return 'style="--case-accent:'+e(c.accent)+';--case-image:url(./'+e(c.scene)+')"';
+};
 const brand=()=>'<button class="brand" data-action="home" aria-label="My-Mystery Startseite"><img src="./assets/mark.png" alt="" width="31" height="34"><span>My<span class="brand-dash">-</span>Mystery</span></button>';
 const button=(text,action,style='ghost',glyph='',attrs='')=>'<button class="btn '+style+'" data-action="'+action+'" '+attrs+'>'+ (glyph?icon(glyph):'') +'<span>'+text+'</span>'+(style==='choice'?icon('arrow',17):'')+'</button>';
 const tag=(glyph,text)=>'<span class="tag">'+icon(glyph,16)+e(text)+'</span>';
@@ -34,57 +45,64 @@ export function header(state) {
   '<div class="top-actions"><button class="icon-btn" data-action="settings" aria-label="Einstellungen" title="Einstellungen">'+icon('gear',19)+'</button>'+
   (state?'<button class="icon-btn" data-action="leave" aria-label="Zur Startseite" title="Raumansicht verlassen">'+icon('exit',19)+'</button>':button('Raum beitreten','join','top-join',''))+'</div></div></header>';
 }
-const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 1.0</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Ein Fall für 2–20 Personen</span></div></footer>';
-export function home(session) {
+const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 2.0</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Kriminalfälle für 2–20 Personen</span></div></footer>';
+const optionsFor=(values,selected)=>values.map(([value,name])=>'<option value="'+e(value)+'" '+(String(selected)===String(value)&&value!==''?'selected':'')+'>'+e(name)+'</option>').join('');
+function filterSelect(name,label,options,filters) {
+  return '<label class="field"><span>'+label+'</span><select name="'+name+'" data-filter="'+name+'">'+optionsFor(options,filters[name])+'</select></label>';
+}
+export function home(session,filters={}) {
+  const results=catalog.filter(c=>compatible(c,filters));
+  const difficulties=Array.from(new Set(catalog.map(c=>c.difficulty))).map(value=>[value,value]);
   return header()+`<main id="main">
-    <section class="hero" aria-labelledby="case-title"><div class="hero-photo"></div><div class="hero-snow"></div>
+    <section class="hero library-hero" aria-labelledby="case-title"><div class="hero-photo"></div><div class="hero-snow"></div>
       <div class="wrap hero-inner"><div class="hero-copy">
-        <p class="eyebrow"><span></span> DER ERSTE FALL</p>
-        <h1 id="case-title">Tod im <em>Schnee</em></h1>
-        <p class="hero-slogan">Jeder hat ein Geheimnis. Wem kannst du vertrauen?</p>
-        <p class="hero-description">Ein Schneesturm. Eine abgelegene Berghütte. Ein Todesfall. Niemand kann gehen, und alle haben etwas zu verbergen.</p>
-        <div class="hero-actions">${button('Spielraum erstellen','create','primary','plus')}${button('Raum beitreten','join','glass','arrow')}</div>
+        <p class="eyebrow"><span></span> MY-MYSTERY · FALLBIBLIOTHEK</p>
+        <h1 id="case-title">Jeder hat ein <em>Geheimnis.</em></h1>
+        <p class="hero-slogan">Wem kannst du vertrauen?</p>
+        <p class="hero-description">Ermittelt gemeinsam in kleinen Teams oder schlüpft beim Krimidinner in eure Rollen. Sechs Fälle, zwölf Geschichten.</p>
+        <div class="hero-actions"><a class="btn primary" href="#faelle">${icon('folder')} Fälle entdecken</a>${button('Raum beitreten','join','glass','arrow')}</div>
         ${session?'<button class="resume-link" data-action="resume-room">'+icon('refresh',15)+' Gespeichertes Spiel fortsetzen</button>':''}
       </div></div>
-      <div class="location"><span></span> BERGHÜTTE WEISSGRAT</div>
+      <div class="location"><span></span> BERGHÜTTE WEISSGRAT · FALL 01</div>
     </section>
-    <section class="wrap modes" id="spielmodi" aria-labelledby="modes-title">
-      <div class="section-top"><div><p class="eyebrow subtle"><span></span> SPIELMODI</p><h2 id="modes-title">Wähle deine Ermittlungen</h2></div><p>Zwei eigenständige Geschichten.<br>Ein Schauplatz voller Geheimnisse.</p></div>
-      <div class="mode-grid">
-        <article class="mode-card investigation">
-          <div class="mode-image"><span class="mode-symbol">${icon('search',22)}</span></div>
-          <div class="mode-content"><p class="eyebrow subtle">KOOPERATIV</p><h3>Ermittlermodus</h3><div class="tags">${tag('users',modes.investigation.players)}${tag('clock',modes.investigation.time)}${tag('bolt','Mittel')}</div>
-          <p>Bildet ein Ermittlerteam. Befragt virtuelle Verdächtige, entschlüsselt Beweise und deckt gemeinsam die Wahrheit auf.</p>
-          ${button('Ermittlermodus starten','create','choice','','data-mode="investigation"')}</div>
-        </article>
-        <article class="mode-card dinner">
-          <div class="mode-image"><span class="mode-symbol">${icon('dinner',22)}</span></div>
-          <div class="mode-content"><p class="eyebrow subtle">ROLLENSPIEL</p><h3>Krimidinner</h3><div class="tags">${tag('users',modes.dinner.players)}${tag('clock',modes.dinner.time)}${tag('bolt','Anspruchsvoll')}</div>
-          <p>Schlüpft in eure Rollen, geht euren privaten Missionen nach und findet heraus, wer am Tisch ein tödliches Geheimnis hütet.</p>
-          ${button('Krimidinner starten','create','choice','','data-mode="dinner"')}</div>
-        </article>
+    <section class="wrap modes case-library" id="faelle" aria-labelledby="modes-title">
+      <div class="section-top"><div><p class="eyebrow subtle"><span></span> DIE FALLAKTEN</p><h2 id="modes-title">Wähle euren nächsten Fall</h2></div><p>Jeder Fall ist in beiden Spielmodi verfügbar.</p></div>
+      <div class="library-filters" aria-label="Fallbibliothek filtern">
+        ${filterSelect('difficulty','Schwierigkeit',[['','Alle Schwierigkeitsgrade'],...difficulties],filters)}
+        ${filterSelect('players','Spieleranzahl',[['','Jede Gruppengröße'],...Array.from({length:19},(_,i)=>[i+2,i+2+' Personen'])],filters)}
+        ${filterSelect('mode','Spielmodus',[['','Beide Spielmodi'],...modeOrder.map(m=>[m,modes[m].label])],filters)}
+        ${filterSelect('time','Spielzeit',[['','Alle Spielzeiten'],['short','Bis 75 Min.'],['medium','76–120 Min.'],['long','Über 120 Min.']],filters)}
       </div>
+      <div class="library-results"><p role="status">${results.length} ${results.length===1?'Fall':'Fälle'}</p>${Object.values(filters).some(Boolean)?'<button class="text-btn" data-action="reset-filters">Filter zurücksetzen</button>':''}</div>
+      ${results.length?'<div class="case-grid">'+results.map((c,index)=>`<article class="library-card" ${theme(c.id)}>
+        <div class="library-art"><img src="./${e(c.cover)}" alt="" width="900" height="600" loading="${index<6?'eager':'lazy'}" decoding="async"><span class="case-no">Fall ${e(c.number)}</span></div>
+        <div class="library-card-content"><p class="eyebrow subtle">${e(c.place)}</p><h3>${e(c.title)}</h3>
+        <div class="tags">${tag('bolt',c.difficulty)}</div><p class="case-description">${e(c.description)}</p>
+        <div class="case-modes">${modeOrder.map(mode=>'<p><span>'+icon(modes[mode].icon,15)+e(modes[mode].label)+'</span><small>'+e(modes[mode].min+'–'+modes[mode].max+' Pers. · '+range(c[mode]))+'</small></p>').join('')}</div>
+        ${button('Fall auswählen','create','choice','','data-case="'+e(c.id)+'" aria-label="'+e(c.title)+' auswählen"')}
+        </div></article>`).join('')+'</div>':'<div class="panel"><p>Zu diesen Filtern gibt es keinen Fall.</p>'+button('Filter zurücksetzen','reset-filters','ghost','refresh')+'</div>'}
     </section>
-    <section class="wrap bottom-guide"><div>${icon('book',22)}<span>Zum ersten Mal am Weißgrat?</span></div>${button('Spielanleitung lesen','guide','ghost','arrow')}</section>
+    <section class="wrap bottom-guide"><div>${icon('book',22)}<span>Zum ersten Mal bei My-Mystery?</span></div>${button('Spielanleitung lesen','guide','ghost','arrow')}</section>
   </main>`+footer();
 }
 export function guideView() {
-  return header()+'<main id="main" class="wrap guide"><p class="eyebrow"><span></span> MY-MYSTERY</p><h1>Spielanleitung</h1><p class="lede">Alles, was ihr für euren Abend am Weißgrat braucht.</p><a class="btn primary" href="./Spielanleitung.pdf" download>'+icon('file')+' Anleitung als PDF</a>'+
+  return header()+'<main id="main" class="wrap guide"><p class="eyebrow"><span></span> MY-MYSTERY</p><h1>Spielanleitung</h1><p class="lede">Von der Fallauswahl bis zur gemeinsamen Auflösung.</p><a class="btn primary" href="./Spielanleitung.pdf" download>'+icon('file')+' Anleitung als PDF</a>'+
   guide.map(([title,text])=>'<section><h2>'+e(title)+'</h2>'+text.map(p=>'<p>'+e(p)+'</p>').join('')+'</section>').join('')+'</main>'+footer();
 }
 export function dialogFrame(title,sub,content) {
-  return '<div class="dialog-body"><button class="icon-btn dialog-close" data-action="close" aria-label="Schließen">'+icon('close')+'</button><p class="eyebrow"><span></span> MY-MYSTERY</p><h2>'+title+'</h2>'+(sub?'<p class="muted">'+sub+'</p>':'')+content+'</div>';
+  return '<div class="dialog-body"><button class="icon-btn dialog-close" data-action="close" aria-label="Schließen">'+icon('close')+'</button><p class="eyebrow"><span></span> MY-MYSTERY</p><h2 id="modal-title">'+title+'</h2>'+(sub?'<p class="muted">'+sub+'</p>':'')+content+'</div>';
 }
 const field=(label,content)=>'<label class="field"><span>'+label+'</span>'+content+'</label>';
 const opts=(min,max,current)=>Array.from({length:max-min+1},(_,n)=>'<option '+(n+min===current?'selected ':'')+'value="'+(n+min)+'">'+(n+min)+'</option>').join('');
 const avatars=()=>'<fieldset class="avatar-picker"><legend>Avatarfarbe</legend>'+['Bordeaux','Gold','Salbei','Schiefer','Flieder','Sand'].map((name,i)=>'<label class="avatar-'+i+'" title="'+name+'"><input type="radio" name="avatar" value="'+i+'" aria-label="'+name+'" '+(i===0?'checked':'')+'><span></span></label>').join('')+'</fieldset>';
-export function createDialog(mode,previous={}) {
+export function createDialog(id,mode,previous={}) {
   mode=modes[mode]?mode:'investigation';
+  const c=caseById(id), [min,max]=c[mode];
   const m=modes[mode], n=previous.size>=m.min&&previous.size<=m.max?previous.size:m.min;
-  return dialogFrame('Spielraum erstellen','Tod im Schnee',
+  return dialogFrame('Spielraum erstellen',e(c.title)+' · '+e(c.place),
     '<form data-form="create"><div class="mode-select" role="group" aria-label="Spielmodus">'+modeOrder.map(key=>'<button type="button" class="'+(mode===key?'on':'')+'" data-action="switch-mode" '+attr('mode',key)+' aria-pressed="'+(mode===key)+'">'+icon(modes[key].icon)+e(modes[key].label)+'</button>').join('')+'</div>'+
-    '<input type="hidden" name="mode" value="'+mode+'"><div class="form-grid">'+field('Spieleranzahl','<select name="size">'+opts(m.min,m.max,n)+'</select>')+
-    field('Spieldauer (Minuten)','<input name="minutes" type="number" min="'+(mode==='investigation'?30:90)+'" max="'+(mode==='investigation'?90:120)+'" value="'+duration(mode,n)+'" required>')+'</div>'+
+    '<input type="hidden" name="caseId" value="'+e(c.id)+'"><input type="hidden" name="mode" value="'+mode+'"><div class="form-grid">'+field('Spieleranzahl','<select name="size">'+opts(m.min,m.max,n)+'</select>')+
+    field('Spieldauer (Minuten)','<input name="minutes" type="number" min="'+min+'" max="'+max+'" value="'+duration(mode,n,c.id)+'" required>')+'</div>'+
     field('Dein Name','<input name="name" maxlength="25" autocomplete="nickname" value="'+e(previous.name)+'" placeholder="z. B. Alex" required>')+avatars()+
     '<details><summary>Weitere Einstellungen</summary><div class="advanced">'+field('Termin (optional)','<input name="event" type="datetime-local">')+
     '<label class="check"><input name="participate" type="checkbox" checked> Ich spiele mit</label><label class="check"><input name="auto" type="checkbox" checked> Kapitel nach Ablauf der Zeit wechseln</label><label class="check"><input name="readyAdvance" type="checkbox"> Kapitel auch bei Zustimmung aller wechseln</label><label class="check"><input name="closed" type="checkbox" checked> Raumsperre beim Start aktivieren</label></div></details>'+
@@ -93,7 +111,7 @@ export function createDialog(mode,previous={}) {
 export function joinDialog(code='',invitation=null) {
   const personal=invitation?.role;
   const event=invitation?.eventAt?new Intl.DateTimeFormat('de-DE',{dateStyle:'long',timeStyle:'short'}).format(invitation.eventAt):'';
-  return dialogFrame(invitation?'Deine Einladung':'Raum beitreten',invitation?'Tod im Schnee · '+e(modes[invitation.mode].label):'Gib den Raumcode ein, den dir deine Gruppe geschickt hat.',
+  return dialogFrame(invitation?'Deine Einladung':'Raum beitreten',invitation?e(invitation.title||caseById(invitation.caseId).title)+' · '+e(modes[invitation.mode].label):'Gib den Raumcode ein, den dir deine Gruppe geschickt hat.',
     (invitation?'<div class="invitation">'+(event?'<p>'+icon('clock')+e(event)+'</p>':'')+(personal?'<div class="invite-role">'+av({name:personal.name},personal)+'<div><strong>'+e(personal.name)+'</strong><p>'+e(personal.job)+' · '+e(personal.description)+'</p><p><strong>Kostüm</strong> '+e(personal.costume)+'</p></div></div>':'')+'</div>':'')+
     '<form data-form="join">'+field('Raumcode','<input class="code-field" name="code" maxlength="6" minlength="6" autocapitalize="characters" spellcheck="false" value="'+e(code)+'" placeholder="ABC234" '+(invitation?'readonly ':'')+'required>')+
     field('Dein Name','<input name="name" maxlength="25" autocomplete="nickname" value="'+e(invitation?.name)+'" placeholder="z. B. Alex" required>')+avatars()+
@@ -112,7 +130,7 @@ export function inviteDialog(state) {
   const all=state.manage?.invites||[];
   const available=state.cards.filter(r=>!all.some(i=>i.role===r.id));
   const options=state.mode==='dinner'?field('Rolle (öffentliche Auswahl)','<select name="role"><option value="">Bei Spielbeginn</option><option value="random">Jetzt zufällig zuweisen</option>'+available.map(r=>'<option value="'+e(r.id)+'">'+e(r.name)+' · '+e(r.job)+'</option>').join('')+'</select>'):'';
-  return dialogFrame('Spieler einladen','Einladung zur Runde am Weißgrat',
+  return dialogFrame('Spieler einladen',e(state.title)+' · '+e(state.place),
     '<form data-form="invite">'+field('Name','<input name="name" required maxlength="25" autocomplete="off">')+options+'<p class="form-error" aria-live="polite"></p><button class="btn primary wide" type="submit">'+icon('plus')+' Einladung erstellen</button></form>'+
     (all.length?'<hr><ul class="plain invites">'+all.map(i=>'<li><span>'+e(i.name)+' <small>'+ (i.claimed?'Eingelöst':'Ein Platz reserviert') +'</small></span><div>'+button('Teilen','share-invite','compact','','data-key="'+e(i.key)+'"')+(i.claimed?'':button('Widerrufen','revokeInvite','compact','','data-key="'+e(i.key)+'"'))+'</div></li>').join('')+'</ul>':''));
 }
@@ -121,7 +139,7 @@ export function lobby(state) {
   const m=modes[state.mode], me=state.players.find(p=>p.uid===state.uid);
   const allReady=state.players.length===state.size&&state.players.every(p=>p.ready);
   const canStart=allReady&&(!state.eventAt||state.now>=state.eventAt);
-  return header(state)+'<main id="main" class="wrap game-shell"><section class="case-banner"><div><p class="eyebrow"><span></span> SPIELLOBBY</p><h1>'+e(state.title)+'</h1><div class="tags">'+tag(m.icon,m.label)+tag('users',state.size+' Plätze')+tag('clock',state.minutes+' Min.')+'</div></div><div class="banner-status">'+(state.eventAt?'<span>Termin · '+e(new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short'}).format(state.eventAt))+'</span>':'')+'</div></section>'+
+  return header(state)+'<main id="main" class="wrap game-shell" '+attr('case',state.caseId)+' '+theme(state.caseId)+'><section class="case-banner"><div><p class="eyebrow"><span></span> SPIELLOBBY</p><h1>'+e(state.title)+'</h1><div class="tags">'+tag(m.icon,m.label)+tag('users',state.size+' Plätze')+tag('clock',state.minutes+' Min.')+'</div></div><div class="banner-status">'+(state.eventAt?'<span>Termin · '+e(new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short'}).format(state.eventAt))+'</span>':'')+'</div></section>'+
   '<div class="lobby-grid"><section class="panel">'+cardHeading('ZUGANG','Raumcode','Öffnet My-Mystery auf euren Smartphones und tretet diesem Raum bei.')+
   '<div class="join-info"><strong class="big-code">'+e(state.code)+'</strong><canvas id="qr" aria-label="QR-Code zum Raumbeitritt" width="116" height="116"></canvas></div><div class="row">'+button('Link teilen','share-room','ghost','arrow')+(state.host?button('Spieler einladen','invite-dialog','ghost','plus'):'')+'</div></section>'+
   '<section class="panel">'+cardHeading('TEILNEHMER','Die Runde',state.players.length+' von '+state.size+' Plätzen belegt')+
@@ -141,7 +159,7 @@ export function evidenceDialog(state,id) {
   if(!item) return '';
   const published=state.evidence.some(x=>x.id===item.id);
   return dialogFrame(e(item.title),e(item.kind+' · '+item.source),
-    '<div class="doc-paper '+(groups[item.kind]||'report')+'" id="evidence-doc"><p class="doc-meta">WEISSGRAT &nbsp; / &nbsp; '+e(item.time)+'</p><p>'+e(item.text)+'</p></div>'+
+    '<div class="doc-paper '+(groups[item.kind]||'report')+'" id="evidence-doc"><p class="doc-meta">'+e(state.place||state.title)+' &nbsp; / &nbsp; '+e(item.time)+'</p><p>'+e(item.text)+'</p></div>'+
     '<div class="row"><button class="btn ghost" data-action="zoom-out" aria-label="Verkleinern">−</button><button class="btn ghost" data-action="zoom-in" aria-label="Vergrößern">+</button>'+
     button('Vollbild','evidence-full','ghost','screen')+
     (!state.screen&&state.uid&&published&&state.phase<6?button(state.pinned.includes(id)?'Markierung lösen':'Markieren','pin','ghost','pin',attr('id',id)):'')+
@@ -164,7 +182,7 @@ function interviews(state) {
   return panel('VERHÖRE','Virtuelle Verdächtige',
     '<div class="interview-grid">'+state.cards.map(card=>{
       const questions=state.interviews.find(x=>x.id===card.id)?.questions||[];
-      return '<article class="interview">'+av({name:card.name})+'<h3>'+e(card.name)+'</h3><p class="muted">'+e(card.job)+'</p><p>'+e(card.personality)+'</p>'+
+      return '<article class="interview">'+av({name:card.name},card)+'<h3>'+e(card.name)+'</h3><p class="muted">'+e(card.job)+'</p><p>'+e(card.personality)+'</p>'+
       (questions.length?questions.map(q=>q.answer?'<div class="response"><strong>'+e(q.question)+'</strong><p>„'+e(q.answer)+'“</p></div>':button(e(q.question),'ask','question','message',attr('suspect',card.id)+' '+attr('question',q.id))).join(''):'<p class="micro">Die erste Befragung ist in Kapitel 1 möglich.</p>')+'</article>';
     }).join('')+'</div>','Antworten gehen in die gemeinsame Akte. Einige Anschlussfragen setzen ein erstes Gespräch voraus.');
 }
@@ -172,7 +190,7 @@ function investigationTasks(state) {
   const task=state.me?.task, puzzle=state.puzzle;
   const puzzleBody=puzzle?(puzzle.solved?'<p class="success">'+icon('check')+' Reihenfolge bestätigt.</p>':'<p>'+e(puzzle.prompt)+'</p><form data-form="puzzle" class="stack">'+
     puzzle.items.map((item,i)=>field('Position '+(i+1),'<select name="item" required><option value="">Bitte auswählen</option>'+puzzle.items.map(v=>'<option value="'+e(v.id)+'">'+e(v.text)+'</option>').join('')+'</select>')).join('')+
-    '<p class="form-error" aria-live="polite"></p><button class="btn primary" type="submit">Reihenfolge prüfen</button></form>'):'<p class="muted">Das Teamrätsel erscheint in Kapitel 2.</p>';
+    '<p class="form-error" aria-live="polite"></p><button class="btn primary" type="submit">Reihenfolge prüfen</button></form>'):'<p class="muted">Das Teamrätsel erscheint in Kapitel '+e(state.puzzlePhase)+'.</p>';
   const personal=task?(task.done?'<p class="success">'+icon('check')+' Aufgabe erledigt.</p>':
     '<p>'+e(task.prompt)+'</p>'+(task.open?'<form data-form="task">'+field('Deine Folgerung','<select name="choice" required><option value="">Bitte auswählen</option>'+task.choices.map((choice,i)=>'<option value="'+i+'">'+e(choice)+'</option>').join('')+'</select>')+'<p class="form-error" aria-live="polite"></p><button class="btn primary" type="submit">Folgerung prüfen</button></form>':'<p class="micro">Der benötigte Hinweis erscheint in einem späteren Kapitel.</p>')):'';
   return '<div class="lobby-grid">'+panel('GEMEINSAM',puzzle?.title||'Teamrätsel',puzzleBody)+(task?panel('PERSÖNLICH',e(task.title),personal):'')+'</div>';
@@ -202,7 +220,8 @@ function vote(state) {
   return panel('FINALE','Geheime Abstimmung','<div class="vote-meter"><progress value="'+state.voteCount+'" max="'+state.size+'"></progress><p>'+state.voteCount+' von '+state.size+' Stimmen abgegeben</p></div>'+
    '<form data-form="vote">'+field('Wen beschuldigst du?','<select name="suspect" required><option value="">Person wählen</option>'+state.cards.map(c=>'<option value="'+e(c.id)+'">'+e(c.name)+' · '+e(c.job)+'</option>').join('')+'</select>')+
    field('Welches Motiv hatte die Person?','<select name="motive" required><option value="">Motiv wählen</option>'+state.motives.map(m=>'<option value="'+e(m.id)+'">'+e(m.text)+'</option>').join('')+'</select>')+
-   '<fieldset class="vote-evidence"><legend>Bis zu zwei entscheidende Beweise (optional)</legend>'+state.evidence.map(i=>'<label class="check"><input type="checkbox" name="proof" value="'+e(i.id)+'">'+e(i.title)+'</label>').join('')+'</fieldset>'+
+   (state.reasonRequired?field('Begründe deine Wahl','<textarea name="reason" minlength="12" maxlength="700" rows="3" placeholder="Welche Beobachtung stützt deine Schlussfolgerung?" required></textarea>'):'')+
+   '<details class="vote-proof"><summary>Bis zu zwei entscheidende Beweise auswählen (optional)</summary><fieldset class="vote-evidence"><legend class="sr-only">Beweise</legend>'+state.evidence.map(i=>'<label class="check"><input type="checkbox" name="proof" value="'+e(i.id)+'">'+e(i.title)+'</label>').join('')+'</fieldset></details>'+
    '<p class="form-error" aria-live="polite"></p><button class="btn primary" type="submit" '+(state.timers.remaining!=null?'disabled':'')+'>'+icon('lock')+' Stimme verbindlich abgeben</button></form>');
 }
 function finale(state) {
@@ -212,6 +231,7 @@ function finale(state) {
    panel('ERGEBNIS','Die Ermittlungsleistung','<p>'+finish.correct+' von '+finish.eligible+' ermittelnden Personen haben den Täter identifiziert. '+finish.participated+' davon haben abgestimmt.</p>'+
     (state.mode==='investigation'?'<p>Teamrätsel · '+(finish.puzzle?'Gelöst':'Offen')+'</p>':'')+
     (own?'<div class="callout"><strong>Dein Ergebnis · '+own.total+' Punkte</strong><p>Täter '+(own.suspect?'✓':'–')+' · Motiv '+(own.motive?'✓':'–')+' · Beweise '+own.evidence+' · Aufgaben '+own.missions+'</p></div>':'')+
+    (state.me?.reason?'<div class="callout"><strong>Deine Begründung</strong><p>'+e(state.me.reason)+'</p></div>':'')+
     '<ul class="plain rankings">'+finish.results.map(x=>'<li><strong>'+e(x.name)+'</strong><span>'+x.total+' Punkte</span></li>').join('')+'</ul>'+
     finish.awards.map(award=>'<p class="award">'+icon('check')+' <strong>'+e(award.title)+'</strong> '+e(award.names.join(', '))+'</p>').join(''))+
     (state.mode==='dinner'&&state.me?panel('FREIWILLIG','Schauspielerische Leistung',state.me.actingVoted?'<p class="success">Deine Stimme ist gespeichert.</p>':
@@ -229,6 +249,23 @@ function controls(state) {
     (state.host&&state.screen?button('Private Ansicht','toggle-screen','ghost','lock'):'')+
     (state.host?button('Raum löschen','delete-dialog','danger'):'')+'</div>';
 }
+function nextSteps(state) {
+  if(state.phase>=6) return '';
+  const count=state.evidence.length;
+  const fresh=state.evidence.filter(item=>item.phase===state.phase).length;
+  const task=state.me?.task;
+  const missions=state.me?.role?.missions?.filter(m=>!m.done).length||0;
+  let activity='';
+  if(state.phase===5) activity=button(state.me?.voted?'Abstimmungsfortschritt':'Zur Abstimmung','section','compact','check','data-section="vote"');
+  else if(state.mode==='investigation'&&state.me) {
+    activity=state.phase===0||task?.open&&!task.done||state.puzzle&&!state.puzzle.solved?
+      button(state.puzzle&&!state.puzzle.solved?'Rekonstruktion offen':'Aufgaben ansehen','section','compact','bolt','data-section="tasks"'):
+      button('Zu den Verhören','section','compact','message','data-section="interviews"');
+  } else if(state.me) activity=button(missions?missions+' offene '+(missions===1?'Mission':'Missionen'):'Rollenakte ansehen','section','compact','lock','data-section="role"');
+  const label=count?count+' Beweise'+(fresh?' · '+fresh+' neu':''):'Beweise ab Kapitel 1';
+  return '<div class="next-steps">'+button(label,'section','compact','folder','data-section="wall"')+activity+
+    (state.phase===4?'<span>Danach folgt die Abstimmung.</span>':'')+'</div>';
+}
 export function game(state,section,offline) {
   const m=modes[state.mode];
   const tabs=[['chapter',state.phase===6?'Auflösung':'Kapitel','book'],['wall','Ermittlungswand','folder']];
@@ -240,7 +277,7 @@ export function game(state,section,offline) {
   if(state.phase===5) tabs.push(['vote','Abstimmen','check']);
   if(!tabs.some(t=>t[0]===section)) section='chapter';
   const display=state.phase===6?'Das Finale':state.phase===0?'Einführung':state.phase===5?'Finale':'Kapitel '+state.phase+' von 4';
-  const title=state.phase===6?'Die Auflösung':state.chapter?.title||'Tod im Schnee';
+  const title=state.phase===6?'Die Auflösung':state.chapter?.title||state.title;
   const mainContent={
     chapter:()=>state.phase===6?finale(state):panel('DIE LAGE',e(state.chapter.title),'<p class="story-text">'+e(state.chapter.text)+'</p><div class="callout"><strong>'+ (state.phase===5?'Eure Aufgabe':'Gesprächsimpuls') +'</strong><p>'+e(state.chapter.prompt)+'</p></div><div class="row">'+button('Vorlesen','narration','ghost','sound')+
       (state.phase===5?button('Zur Abstimmung','section','primary','arrow','data-section="vote"'):'')+
@@ -249,11 +286,11 @@ export function game(state,section,offline) {
     notes:()=>panel('NUR FÜR DICH','Ermittlungsnotizen','<form data-form="note">'+field('Deine Aufzeichnungen','<textarea name="text" maxlength="6000" rows="9" placeholder="Welche Aussagen passen zusammen?">'+e(state.me.note)+'</textarea>')+
       '<p class="micro">Deine Notizen werden mit deiner Spielanmeldung gespeichert.</p><p class="form-error" aria-live="polite"></p><button class="btn primary" type="submit">Notizen speichern</button></form>')
   };
-  return header(state)+'<main id="main" class="wrap game-shell '+(state.screen?'screen-mode':'')+'"><div id="offline" role="status" class="offline" '+(offline?'':'hidden')+'>Verbindung unterbrochen. Der letzte synchronisierte Stand bleibt sichtbar.</div>'+
+  return header(state)+'<main id="main" class="wrap game-shell '+(state.screen?'screen-mode':'')+'" '+attr('case',state.caseId)+' '+theme(state.caseId)+'><div id="offline" role="status" class="offline" '+(offline?'':'hidden')+'>Verbindung unterbrochen. Der letzte synchronisierte Stand bleibt sichtbar.</div>'+
    '<section class="case-banner chapter-banner" '+attr('phase',state.phase)+' '+attr('mode',state.mode)+'><div><p class="eyebrow"><span></span> '+e(display.toLocaleUpperCase('de'))+'</p><h1>'+e(title)+'</h1><p class="case-line">'+e(state.title)+' <span>·</span> '+e(state.subtitle)+'</p></div>'+
    (state.phase<6?'<div class="timer-wrap"><span>'+icon('clock',18)+' <time id="timer" aria-label="Verbleibende Zeit">–:–</time></span><small id="phase-status"></small></div>':'')+'</section>'+
    '<div class="phase-track" aria-label="Spielfortschritt">'+phases.map((name,i)=>'<span class="'+(i===state.phase?'current':i<state.phase?'past':'')+'" title="'+e(name)+'" '+(i===state.phase?'aria-current="step"':'')+'></span>').join('')+'</div>'+
-   '<div class="game-tools">'+controls(state)+'</div>'+
+   '<div class="game-tools">'+controls(state)+'</div>'+nextSteps(state)+
    '<nav class="tabs" aria-label="Fallakte">'+tabs.map(([id,text,glyph])=>'<button data-action="section" '+attr('section',id)+' '+(section===id?'aria-current="page"':'')+'>'+icon(glyph,17)+'<span>'+text+'</span></button>').join('')+'</nav>'+
    '<div class="game-content">'+mainContent[section]()+'</div></main>'+footer();
 }

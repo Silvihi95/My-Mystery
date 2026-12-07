@@ -9,6 +9,8 @@ const toast=document.querySelector('#toast');
 const readJSON=key=>{try {return JSON.parse(localStorage.getItem(key));} catch {return null;}};
 let session=readJSON('mm-room');
 let settings={enabled:false,level:.58,narration:false,reduced:false,...readJSON('mm-settings')};
+let filters={};
+let watchDelay;
 let state=null,section='chapter',page='home',offset=0,offline=false,dialogType='',inviteKey='',evidenceId='',zoom=1,installPrompt;
 let lastFocus,toastTimer,unsubscribe,trackedCode,revisionInFlight=false,locked=false,pendingWatch=false,viewEpoch=0,expiredTimer='';
 document.documentElement.classList.toggle('reduce-motion',settings.reduced);
@@ -98,7 +100,7 @@ function restoreDraft(snapshot) {
 }
 function render(preserve=false) {
   const formValues=preserve?draft():null;
-  root.innerHTML=state?(state.phase<0?lobby(state):game(state,section,offline)):page==='guide'?guideView():home(session);
+  root.innerHTML=state?(state.phase<0?lobby(state):game(state,section,offline)):page==='guide'?guideView():home(session,filters);
   restoreDraft(formValues);
   renderQR();timer();
 }
@@ -171,7 +173,10 @@ function apply(data,sentAt=Date.now(),preserve=true) {
     unsubscribe?.();
     trackedCode=next.code;
     subscribe(next.code,snapshot=>{
-      if(snapshot.val()>state?.rev) refresh();
+      if(snapshot.val()>state?.rev) {
+        clearTimeout(watchDelay);
+        watchDelay=setTimeout(()=>refresh(),180);
+      }
     }).then(stop=>{if(trackedCode===next.code) unsubscribe=stop;else stop();}).catch(()=>{});
   }
 }
@@ -241,10 +246,11 @@ async function clickAction(action,element) {
   switch(action) {
     case 'home': case 'leave': leave();return;
     case 'guide': leave();page='guide';render();window.scrollTo(0,0);return;
-    case 'create': openDialog('create',createDialog(data.mode));return;
+    case 'create': openDialog('create',createDialog(data.case,data.mode||filters.mode||(Number(filters.players)>=8?'dinner':'investigation'),{size:Number(filters.players)}));return;
+    case 'reset-filters': filters={};render();root.querySelector('[data-filter]')?.focus({preventScroll:true});return;
     case 'switch-mode': {
       const form=modal.querySelector('form'), current=new FormData(form);
-      openDialog('create',createDialog(data.mode,{name:current.get('name'),size:Number(current.get('size'))}));
+      openDialog('create',createDialog(current.get('caseId'),data.mode,{name:current.get('name'),size:Number(current.get('size'))}));
       modal.querySelector('[aria-pressed=true]').focus();return;
     }
     case 'join': inviteKey='';openDialog('join',joinDialog());return;
@@ -259,7 +265,7 @@ async function clickAction(action,element) {
       return;
     case 'share-room': return share(localLink({room:state.code}),'My-Mystery · Raum '+state.code);
     case 'share-screen': return share(localLink({room:state.code,screen:state.manage.screenKey}),'My-Mystery · Spielbildschirm');
-    case 'share-invite': return share(localLink({room:state.code,invite:data.key}),'Einladung · Tod im Schnee');
+    case 'share-invite': return share(localLink({room:state.code,invite:data.key}),'Einladung · '+state.title);
     case 'invite-dialog': openDialog('invite',inviteDialog(state));return;
     case 'revokeInvite': await send('revokeInvite',{key:data.key});openDialog('invite',inviteDialog(state));return;
     case 'ready': await send('ready',{value:!state.players.find(p=>p.uid===state.uid)?.ready});return;
@@ -310,8 +316,13 @@ document.addEventListener('click',event=>{
 });
 document.addEventListener('change',event=>{
   const input=event.target;
+  if(input.dataset.filter) {
+    filters={...filters,[input.dataset.filter]:input.value};
+    render();root.querySelector('[data-filter='+input.dataset.filter+']')?.focus({preventScroll:true});
+    return;
+  }
   if(input.name==='participate') input.form.elements.name.required=input.checked;
-  if(input.name==='size'&&input.form?.dataset.form==='create') input.form.elements.minutes.value=duration(input.form.elements.mode.value,Number(input.value));
+  if(input.name==='size'&&input.form?.dataset.form==='create') input.form.elements.minutes.value=duration(input.form.elements.mode.value,Number(input.value),input.form.elements.caseId.value);
   if(input.dataset.action==='mission') clickAction('mission',input).catch(error=>{input.checked=!input.checked;complain(error.message);});
 });
 document.addEventListener('submit',async event=>{
@@ -325,7 +336,7 @@ document.addEventListener('submit',async event=>{
   try {
     if(kind==='create') {
       const at=str('event')?new Date(str('event')).getTime():null;
-      await send('create',{caseId:'snow',mode:str('mode'),size:Number(str('size')),minutes:Number(str('minutes')),name:str('name'),avatar:Number(str('avatar')),
+      await send('create',{caseId:str('caseId'),mode:str('mode'),size:Number(str('size')),minutes:Number(str('minutes')),name:str('name'),avatar:Number(str('avatar')),
         participant:data.has('participate'),auto:data.has('auto'),readyAdvance:data.has('readyAdvance'),locked:data.has('closed'),eventAt:at,screen:false});
       closeAny();window.scrollTo(0,0);
     }
@@ -356,7 +367,7 @@ document.addEventListener('submit',async event=>{
     if(kind==='link') await send('link',{from:str('from'),to:str('to'),text:str('text')});
     if(kind==='message') {await send('message',{target:str('target'),text:str('text'),evidence:str('attachment')});complain('Nachricht gesendet.');}
     if(kind==='actingVote') await send('actingVote',{target:str('target')});
-    if(kind==='vote') await send('vote',{phase:state.phase,suspect:str('suspect'),motive:str('motive'),evidence:data.getAll('proof')});
+    if(kind==='vote') await send('vote',{phase:state.phase,suspect:str('suspect'),motive:str('motive'),evidence:data.getAll('proof'),reason:str('reason')});
   } catch(err) {
     if(error&&error.isConnected) error.textContent=err.message;
     else complain(err.message);
