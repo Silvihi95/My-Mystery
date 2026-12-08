@@ -1,5 +1,11 @@
+const categories={
+  snow:'Todesfall',testament:'Todesfall',luxus:'Todesfall',maske:'Todesfall',nordlicht:'Todesfall',hochzeit:'Todesfall',
+  abfahrt:'Vermisstenfall',mallorca:'Vermisstenfall',nebel:'Vermisstenfall',bord:'Vermisstenfall',
+  zimmer307:'Täuschung',kunst:'Kunstdiebstahl'
+};
 const define=(id,number,title,place,difficulty,description,investigation,dinner,accent)=>({
   id,number,title,place,difficulty,description,investigation,dinner,accent,
+  category:categories[id],fresh:Number(number)>=7,solo:[Math.round(investigation[0]*.8/5)*5,Math.round(investigation[1]*.8/5)*5],
   cover:id==='snow'?'assets/weissgrat.webp':'assets/cases/'+id+'/titel.webp',
   scene:id==='snow'?'assets/weissgrat.webp':'assets/cases/'+id+'/szene.webp'
 });
@@ -9,16 +15,24 @@ export const catalog=[
   define('luxus','03','Tödlicher Luxus','Yacht Asteria','Mittel','Ein exklusiver Abend auf einer Yacht im Mittelmeer nimmt eine tödliche Wendung. Zwischen Decks, Dienstwegen und alten Geschäften kommt niemand von Bord.',[50,95],[105,150],'#c5b797'),
   define('maske','04','Mord hinter der Maske','Ballsaal Palais Meridian','Anspruchsvoll','Ein Maskenball im Stil der 1920er-Jahre lebt von falschen Namen. Nach einem Todesfall werden Eintrittskarten, Kostüme und Flüstergespräche zu Beweisen.',[65,120],[120,180],'#d2ac70'),
   define('nordlicht','05','Das Schweigen der Nordlichter','Hotel Hrafnvík','Anspruchsvoll','Im isländischen Hotel Hrafnvík fällt während eines Unwetters der Strom aus. Ein Todesfall zwingt die Reisegruppe, die Ereignisse der Nacht zu rekonstruieren.',[65,115],[115,170],'#9ed0c1'),
-  define('hochzeit','06','Bis dass der Tod euch scheidet','Schloss Lindenfels','Leicht bis mittel','Bei einer Hochzeit auf einem Landgut kommt ein Todesfall den Liebesschwüren zuvor. Zwischen Gästeliste und Sitzordnung finden sich alte Geschichten.',[45,75],[90,130],'#dfa4a6')
+  define('hochzeit','06','Bis dass der Tod euch scheidet','Schloss Lindenfels','Leicht bis mittel','Bei einer Hochzeit auf einem Landgut kommt ein Todesfall den Liebesschwüren zuvor. Zwischen Gästeliste und Sitzordnung finden sich alte Geschichten.',[45,75],[90,130],'#dfa4a6'),
+  define('abfahrt','07','Die letzte Abfahrt','Sonnenkar · Tirol','Mittel','Eine Person verschwindet nach dem letzten Skitag. Ein Paar herrenlose Skier und widersprüchliche Erinnerungen führen die Suche in verschiedene Richtungen.',[50,95],[100,150],'#9fbdda'),
+  define('mallorca','08','Schatten über Mallorca','Finca Es Lledoner · Mallorca','Mittel','Nach einer Partynacht bleibt ein Zimmer leer. Wer zuletzt am Tor stand, erzählen die Gäste sehr unterschiedlich.',[50,90],[105,150],'#d2ae75'),
+  define('nebel','09','Verloren im Nebel','Südküste Islands · Dyrhólafjara','Anspruchsvoll','Ein leerer Mietwagen an der Südküste und eine schwer deutbare Sprachnachricht sind der Ausgangspunkt für die Suche.',[60,110],[110,175],'#a9b8c5'),
+  define('bord','10','Über Bord','Kreuzfahrtschiff Meridian','Anspruchsvoll','Ein Passagier fehlt bei der Nachtzählung. Ausgerechnet im entscheidenden Zeitfenster bricht ein Kamerabild ab.',[60,115],[110,170],'#9ab9ae'),
+  define('zimmer307','11','Zimmer 307','Hotel Tannengrund · Schwarzwald','Mittel bis anspruchsvoll','Eine anonyme Einladung bringt alte Freunde in ein geschlossenes Hotel. Der abendliche Rundgang beginnt in einem verlassenen Zimmertrakt.',[55,100],[105,155],'#aeb18d'),
+  define('kunst','12','Die Kunst der Täuschung','Galerie Atrium · Hamburg','Anspruchsvoll','Bei einer exklusiven Vernissage verschwindet ein bedeutendes Gemälde. Die Gäste geben widersprüchliche Auskünfte über den Abend.',[65,120],[115,180],'#d2a887')
 ];
 export const caseById=id=>catalog.find(c=>c.id===id)||catalog[0];
 export const modeLimits={investigation:[2,7],dinner:[8,20]};
 export function compatible(c,filter) {
   const count=Number(filter.players);
-  return (!filter.difficulty||filter.difficulty===c.difficulty)&&Object.keys(modeLimits).some(mode=>{
+  if(filter.difficulty&&filter.difficulty!==c.difficulty||filter.category&&filter.category!==c.category) return false;
+  const timeFits=([from,to])=>!filter.time||filter.time==='short'&&from<=75||
+    filter.time==='medium'&&from<=120&&to>=76||filter.time==='long'&&to>120;
+  if((!filter.mode||filter.mode==='solo')&&(!count||count===1)&&timeFits(c.solo)) return true;
+  return Object.keys(modeLimits).some(mode=>{
     const [min,max]=modeLimits[mode];
-    const [from,to]=c[mode];
-    return (!filter.mode||filter.mode===mode)&&(!count||count>=min&&count<=max)&&
-      (!filter.time||filter.time==='short'&&from<=75||filter.time==='medium'&&from<=120&&to>=76||filter.time==='long'&&to>120);
+    return (!filter.mode||filter.mode===mode)&&(!count||count>=min&&count<=max)&&timeFits(c[mode]);
   });
 }

@@ -42,12 +42,22 @@ function getClient() {
   client??=(firebase?firebaseClient():Promise.resolve({url:'./api/play',token:localToken})).catch(error=>{client=null;throw error;});
   return client;
 }
-export async function request(body) {
+async function sendRequest(body,signal) {
   const connection=await getClient();
   const token=await connection.token();
   const headers={'Content-Type':'application/json','Authorization':'Bearer '+token};
   if(connection.check) headers['X-Firebase-AppCheck']=await connection.check();
-  const response=await fetch(connection.url,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(16000)});
+  return fetch(connection.url,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal});
+}
+export async function requestRecording(body,signal) {
+  const response=await sendRequest({action:'audio',...body},signal);
+  if(!response.ok||!response.headers.get('content-type')?.startsWith('audio/mpeg')) {
+    throw new Error('Die Aufnahme ist zurzeit nicht verfügbar.');
+  }
+  return response.arrayBuffer();
+}
+export async function request(body) {
+  const response=await sendRequest(body,AbortSignal.timeout(16000));
   let data;
   try {data=await response.json();}
   catch {throw new Error('Der Spielserver hat gerade keine Antwort gesendet.');}

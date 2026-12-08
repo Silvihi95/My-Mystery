@@ -1,14 +1,14 @@
-const CACHE='my-mystery-shell-2.0.0';
-const caseIds=['testament','luxus','maske','nordlicht','hochzeit'];
+const CACHE='my-mystery-shell-3.0.0-hosting';
 const shell=[
-  './','./index.html','./style.css','./app.mjs','./api.mjs','./views.mjs','./audio.mjs','./config.mjs','./anleitung.mjs','./fallbibliothek.mjs',
+  './','./index.html','./style.css','./app.mjs','./api.mjs','./views.mjs','./solo.mjs','./audio.mjs','./audio-session.mjs','./config.mjs','./anleitung.mjs','./fallbibliothek.mjs',
   './manifest.webmanifest','./Spielanleitung.pdf','./assets/mark.png','./assets/icon-192.png','./assets/icon-512.png','./assets/maskable.png',
-  ...caseIds.map(id=>'./assets/cases/'+id+'/titel.webp'),
+  ...['testament','luxus','maske','nordlicht','hochzeit'].map(id=>'./assets/cases/'+id+'/titel.webp'),
   './assets/weissgrat.webp','./assets/ermittlung.webp','./assets/dinner.webp','./assets/cormorant.woff2','./assets/cormorant-italic.woff2','./assets/dm-sans.woff2','./assets/qrcode.mjs',
   ...Array.from({length:20},(_,i)=>'./assets/p'+String(i+1).padStart(2,'0')+'.webp')
 ];
-const caseArt=caseIds.flatMap(id=>['szene',...Array.from({length:24},(_,i)=>'p'+String(i+1).padStart(2,'0'))].map(name=>'./assets/cases/'+id+'/'+name+'.webp'));
-const allowed=new Set([...shell,...caseArt].map(path=>new URL(path,self.registration.scope).href));
+const scope=new URL(self.registration.scope);
+const allowed=new Set(shell.map(path=>new URL(path,scope).href));
+const caseArt=/^assets\/cases\/[a-z0-9-]+\/(?:titel|szene|beleg-[1-3]|p(?:0[1-9]|1\d|2[0-4]))\.webp$/;
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(shell))));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   const keys=await caches.keys();
@@ -20,7 +20,8 @@ self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET') return;
   const url=new URL(event.request.url);
   const key=url.origin+url.pathname;
-  if(!allowed.has(key)) return;
+  const publicArt=url.origin===scope.origin&&url.pathname.startsWith(scope.pathname)&&caseArt.test(url.pathname.slice(scope.pathname.length));
+  if(!allowed.has(key)&&!publicArt) return;
   if(event.request.mode==='navigate') {
     event.respondWith(fetch(event.request).catch(()=>caches.match('./index.html')));
     return;
