@@ -401,3 +401,41 @@ progress{width:100%;height:9px;accent-color:#bd6c74}
 .case-document-entry { border-inline-start: 2px solid currentColor; padding-inline-start: .7rem; }
 .case-document-record { border-top: 1px solid #ffffff3d; margin-block: .75rem; }
 .case-document-record dl { grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); }
+
+.interview-transcript{margin:.65rem 0 1rem}
+.interview-transcript ol{padding-inline-start:1.55rem}
+.interview-transcript li{padding:.32rem 0;border-bottom:1px solid var(--line,#ffffff28)}
+.interview-transcript li p{margin:.22rem 0}
+.interview-transcript strong{display:block;font-size:.81em}
+.evidence-sheet{overflow:hidden;padding:clamp(.85rem,3vw,1.5rem);margin:.55rem 0}
+.evidence-sheet header{border-bottom:1px solid #75674c66;padding-bottom:.48rem;margin-bottom:.75rem}
+.evidence-sheet header h3{margin:.2rem 0;overflow-wrap:anywhere}
+.evidence-sheet header .doc-meta{margin:0}
+.document-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr));gap:.5rem;margin:.75rem 0}
+.document-fields>div{border:1px solid #75674c55;border-radius:.2rem;padding:.45rem;overflow-wrap:anywhere}
+.document-fields dt{font-size:.77em;font-weight:700}
+.document-fields dd{margin:0}
+.document-original p{margin:.55rem 0;overflow-wrap:anywhere}
+.document-map,.document-image{margin:.8rem 0}
+.document-map{color:#174152;background:#d9e3df;border:1px solid #567d88;padding:.65rem}
+.document-map svg{display:block;width:100%;max-height:13rem}
+.document-map circle{fill:#e2eee8;stroke:currentColor;stroke-width:2}
+.document-map text{fill:currentColor;font:700 12px system-ui}
+.document-map figcaption,.document-image figcaption{font-size:.8em;margin-top:.35rem}
+.document-image div{overflow:auto;max-height:65vh;overscroll-behavior:contain}
+.document-image img{display:block;width:calc(100% * var(--doc-scale,1));max-width:none;height:auto}
+.sheet-video,.sheet-photo{border-top:5px solid #69503c}
+.sheet-calendar,.sheet-register,.sheet-phone{border-top:5px solid #38616d}
+.sheet-letter,.sheet-mail{border-top:5px solid #806043}
+.sheet-receipt .document-fields{font-family:ui-monospace,monospace}
+.sheet-chat .document-original p{background:#e8dfcb;border-inline-start:3px solid #64807a;padding:.45rem .7rem;border-radius:.25rem}
+.evidence-sheet .case-document-record{margin-top:.7rem}
+.document-related{margin:.75rem 0}
+.document-related ul{padding-inline-start:1.15rem}
+.document-related li{margin:.3rem 0}
+.document-related li>span{white-space:nowrap}
+.document-excerpts{margin:.75rem 0}
+.document-excerpts figcaption{font-size:.77em;font-weight:700}
+.document-excerpts blockquote{margin:.5rem 0;padding:.48rem .7rem;border-inline-start:3px solid #64807a;background:#ede2cb}
+.sheet-chat .document-correspondence,.sheet-mail .document-correspondence{padding:.5rem .65rem;background:#dadcd2;border:1px solid #6c837b;border-radius:.3rem}
+.sheet-mail .document-correspondence p{padding:.35rem 0;border-bottom:1px solid #75674c44}

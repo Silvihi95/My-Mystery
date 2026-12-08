@@ -11,7 +11,9 @@ export const guide = [
     'Deine Ermittlungsaktionen werden automatisch gespeichert. Öffne denselben Fall über „Solo fortsetzen“ im selben Browserprofil, um weiterzuspielen. Dort bleiben auch deine Notizen und dein Anklageentwurf gespeichert. Für Ermittlungsaktionen brauchst du eine Verbindung zum lokalen Spielserver oder zum veröffentlichten Backend.'
   ]],
   ['Audio und Tonbeweise', [
-    'In der Extended Hörspiel Edition führen längere Kapitelpassagen durch die Ermittlung. Die erste vertonte Verhörszene pro Fall erscheint nach der zugehörigen Befragung. Die erweiterte Auflösung öffnet sich erst nach Abschluss. Transkripte stehen bei den freigegebenen Passagen.',
+    'Mit „Befragung anhören“ spielt das Audiogerät die aktuelle freigegebene Szene mit den Fragen und Antworten. Frühere Befragungen lassen sich über die aufgeklappte Liste wiederholen. Im Gesprächstranskript steht der Ablauf in derselben Reihenfolge.',
+    '„Akte öffnen“ zeigt das vollständige Dokument. Bildakten und Lageunterlagen lassen sich vergrößern. Aktenzeit, Zeitangaben im Wortlaut und Herkunft sind getrennt ausgewiesen.',
+    'Die vertonten Befragungen enthalten die ausgewählte Frage und die freigegebene Antwort. Die angezeigte Frage und der Antworttext entsprechen den gesprochenen Passagen. Anschlussfragen öffnen sich erst nach dem passenden Gesprächsschritt.',
     'Jeder Fall hat einen eigenen Soundtrack. Die Musik wird beim aktiven Fall geladen und verändert sich mit dem Kapitel. Während der gesprochenen Passagen wird sie leiser und danach langsam wieder angehoben.',
     'Längere Hörspielpassagen startest du selbst. Im Player kannst du pausieren, fortsetzen, wiederholen oder schließen. Den gesprochenen Text findest du bei der jeweiligen Passage unter „Hörspieltext lesen“.',
     'Aktiviere Audio in den Einstellungen. Stelle Stimmen, Musik und Umgebungsgeräusche separat ein. Die App merkt sich deine Auswahl in diesem Browserprofil. „Audio einschalten“ schaltet sämtliche Audiowiedergabe an oder aus.',

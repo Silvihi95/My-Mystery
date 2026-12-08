@@ -1,7 +1,7 @@
 import {request,requestRecording,subscribe,refreshInterval} from './api.mjs';
 import {activate,audioControl,audioSettings,chime,clearRecordings,onAudioChange,playAudio,setSoundscape,stopAudio} from './audio.mjs';
 import {audioOwner,clearAudioRoom,selectAudioRoom} from './audio-session.mjs';
-import {home,guideView,lobby,game,createDialog,joinDialog,settingsDialog,inviteDialog,evidenceDialog,dialogFrame,duration,e,findEvidence} from './views.mjs';
+import {home,guideView,lobby,game,createDialog,joinDialog,settingsDialog,inviteDialog,evidenceDialog,soloEvidenceDialog,dialogFrame,duration,e,findEvidence} from './views.mjs';
 import {soloView} from './solo.mjs';
 import qrcode from './assets/qrcode.mjs';
 
@@ -225,6 +225,43 @@ function playStory(automatic=false,intro=false) {
   }
   playAudio({title,parts,automatic});
 }
+function interviewParts(person,scene) {
+  return scene.transcript.flatMap(turn=>{
+    if(turn.id) {
+      const target={suspect:person,id:turn.id};
+      return [clip({kind:'question',...target}),clip({kind:'answer',...target})];
+    }
+    const target={suspect:person,phase:scene.phase,part:turn.part};
+    return [clip({kind:'scene-question',...target}),clip({kind:'scene-answer',...target})];
+  });
+}
+let interviewPending=false;
+async function listenInterview(suspect,scenePhase) {
+  if(interviewPending) return;
+  if(!settings.enabled) return complain('Schalte Audio in den Einstellungen ein.');
+  const epoch=viewEpoch, phase=solo?.phase??state?.phase;
+  await unlockSound();
+  if(epoch!==viewEpoch||phase!==(solo?.phase??state?.phase)) return;
+  if(!audioOwner()) return complain('Die Wiedergabe ist dem aktiven Gerät der Spielleitung vorbehalten.');
+  if(interviewPending) return;
+  const here=()=>epoch===viewEpoch&&phase===(solo?.phase??state?.phase)&&audioOwner();
+  const dossier=()=>solo?.suspects.find(person=>person.id===suspect)||
+    state?.interviews?.find(person=>person.id===suspect);
+  const title=solo?.suspects.find(person=>person.id===suspect)?.name||
+    state?.cards.find(person=>person.id===suspect)?.name;
+  const scene=()=>dossier()?.scenes?.find(item=>item.phase===scenePhase);
+  if(!title||!scene()) return;
+  interviewPending=true;
+  try {
+    if(!scene().ready) {
+      if(solo) await soloAction('interview',suspect,{phase,scenePhase});
+      else if(state.uid) await send('interview',{suspect,phase,scenePhase});
+    }
+    if(!here()) return;
+    const complete=scene();
+    if(complete?.ready) playAudio({title,parts:interviewParts(suspect,complete)});
+  } finally {interviewPending=false;}
+}
 function startListening(action,data,automatic=false) {
   if(!settings.enabled) {
     if(!automatic) complain('Schalte Audio in den Einstellungen ein.');
@@ -249,11 +286,7 @@ function startListening(action,data,automatic=false) {
   if(question?.answer&&(!automatic||question.answer.length<=220)) {
     const target={suspect:data.suspect,id:data.question};
     const parts=[clip({kind:'answer',...target})];
-    if(question.audioQuestion&&!automatic) parts.unshift(clip({kind:'question',...target},true));
-    if(question.extendedInterview&&!automatic) {
-      parts.push({beat:1050},clip({kind:'interview-extra',...target,part:0}),{beat:850},
-        clip({kind:'interview-extra',...target,part:1}),{beat:1150},clip({kind:'interview-extra',...target,part:2}));
-    }
+    if(question.audioQuestion) parts.unshift(clip({kind:'question',...target}));
     playAudio({title:person.name,parts,automatic});
   }
 }
@@ -376,7 +409,7 @@ async function enterLink() {
   history.replaceState(null,'',location.pathname+location.search);
 }
 const soloCommands={
-  open:'soloOpen',reload:'soloOpen',scene:'soloScene',inspect:'soloInspect',trace:'soloInspect',ask:'soloAsk',
+  open:'soloOpen',reload:'soloOpen',scene:'soloScene',inspect:'soloInspect',trace:'soloInspect',ask:'soloAsk',interview:'soloInterview',
   advance:'soloAdvance',hint:'soloHint',unlink:'soloUnlink',link:'soloLink',
   deduce:'soloDeduce',accuse:'soloAccuse',restart:'soloRestart'
 };
@@ -502,6 +535,18 @@ async function clickAction(action,element) {
     case 'mission': await send('mission',{id:data.id,value:element.checked});return;
     case 'evidence':
       evidenceId=data.id;zoom=1;openDialog('evidence',evidenceDialog(state,evidenceId));return;
+    case 'document-solo': {
+      const epoch=viewEpoch;
+      const selection=solo?.evidence.find(lead=>lead.id===data.id);
+      if(selection&&!selection.read) await soloAction('inspect',data.id);
+      if(epoch!==viewEpoch) return;
+      const item=solo?.evidence.find(lead=>lead.id===data.id&&lead.read)||
+        solo?.result?.proof.find(lead=>lead.id===data.id);
+      if(!item) return;
+      zoom=1;
+      openDialog('solo-evidence',soloEvidenceDialog(item,solo.evidence.filter(lead=>lead.read),solo.caseId));
+      return;
+    }
     case 'zoom-in': case 'zoom-out':
       zoom=Math.min(2,Math.max(.8,zoom+(action==='zoom-in'?.2:-.2)));
       modal.querySelector('#evidence-doc').style.setProperty('--doc-scale',zoom);return;
@@ -513,6 +558,7 @@ async function clickAction(action,element) {
       if(dialogType==='evidence') {modal.innerHTML=evidenceDialog(state,id);audioAnchor();modal.querySelector('#evidence-doc').style.setProperty('--doc-scale',zoom);}
       return;
     }
+    case 'listen-interview': return listenInterview(data.suspect,Number(data.phase));
     case 'intro': case 'narration': case 'listen-answer': case 'listen-evidence': startListening(action,data);return;
     case 'audio-pause': case 'audio-resume': case 'audio-repeat': audioControl(action.slice(6));return;
     case 'audio-close': stopAudio();return;

@@ -1,3 +1,4 @@
+import {evidenceSheet} from './documents.mjs';
 import {guide} from './anleitung.mjs';
 import {catalog,caseById,compatible} from './fallbibliothek.mjs';
 export const e=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
@@ -46,7 +47,7 @@ export function header(state) {
   '<div class="top-actions"><button class="icon-btn" data-action="settings" aria-label="Einstellungen" title="Einstellungen">'+icon('gear',19)+'</button>'+
   (state?'<button class="icon-btn" data-action="leave" aria-label="Zur Startseite" title="Raumansicht verlassen">'+icon('exit',19)+'</button>':button('Raum beitreten','join','top-join',''))+'</div></div></header>';
 }
-const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 3.2</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Kriminalfälle für 1–20 Personen</span></div></footer>';
+const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 3.4</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Kriminalfälle für 1–20 Personen</span></div></footer>';
 const optionsFor=(values,selected)=>values.map(([value,name])=>'<option value="'+e(value)+'" '+(String(selected)===String(value)&&value!==''?'selected':'')+'>'+e(name)+'</option>').join('');
 function filterSelect(name,label,options,filters) {
   return '<label class="field"><span>'+label+'</span><select name="'+name+'" data-filter="'+name+'">'+optionsFor(options,filters[name])+'</select></label>';
@@ -177,23 +178,45 @@ export function audioTranscript(text) {
   return text?'<details><summary>Hörspieltext lesen</summary>'+
     text.split('\n\n').map(paragraph=>'<p>'+e(paragraph)+'</p>').join('')+'</details>':'';
 }
-export function interviewTranscript(question) {
-  return audioTranscript(question.extendedInterview?.map((line,part)=>
-    (part===1?'Befragte Person':'Ermittlung')+' · '+line).join('\n\n'));
-}
 export function audioLine(label,type,person='',question='') {
   return button(label,type,'ghost','sound',attr('suspect',person)+' '+attr('question',question));
 }
-export function visualEvidence(item) {
-  const visual=item.artifact;
-  if(!visual) return '';
-  const label={route:'Kartenprotokoll',photo:'Bildakte',letter:'Korrespondenz',log:'Erfassungsjournal'}[visual.type];
-  return '<details class="case-document" open><summary>'+e(label)+'</summary>'+
-    (visual.image?'<figure><img src="./'+e(visual.image)+'" alt="" loading="lazy" decoding="async"><figcaption>Illustration zum Schauplatz</figcaption></figure>':'')+
-    '<dl><div><dt>Aktenzeit</dt><dd>'+e(item.time)+'</dd></div><div><dt>Quelle</dt><dd>'+e(item.source)+'</dd></div></dl>'+
-    (visual.fields?'<details class="case-document-record"><summary>Originalvermerke vergleichen</summary><dl>'+
-      visual.fields.map(([label,value])=>'<div><dt>'+e(label)+'</dt><dd>'+e(value)+'</dd></div>').join('')+'</dl></details>':'')+
-    '<p class="case-document-entry">'+e(visual.observation)+'</p></details>';
+export function interviewPanel(suspect,scenes=[],hear=true,canTake=hear) {
+  const available=scenes.filter(scene=>canTake||scene.ready);
+  const primary=available.at(-1);
+  if(!primary) return '';
+  const renderScene=(scene,isPrimary)=>{
+    const label=isPrimary?'Befragung anhören':'Kapitel '+scene.phase+' anhören';
+    const control=hear?button(label,'listen-interview','ghost','sound',
+      attr('suspect',suspect.id)+' '+attr('phase',scene.phase)):'';
+    const transcript=scene.ready?'<details class="interview-transcript"><summary>Gesprächstranskript</summary><ol>'+
+      scene.transcript.map(turn=>'<li><p><strong>Ermittlung</strong> '+e(turn.question)+
+        '</p><p><strong>'+e(suspect.name)+'</strong> '+e(turn.answer)+'</p></li>').join('')+
+      '</ol></details>':'';
+    return '<div class="interview-scene" data-scene-phase="'+scene.phase+'"><p class="micro">Kapitel '+scene.phase+' · '+scene.count+
+      ' Fragen</p>'+control+transcript+'</div>';
+  };
+  return renderScene(primary,true)+(available.length>1?'<details><summary>Frühere Befragungen</summary>'+
+    available.slice(0,-1).reverse().map(scene=>renderScene(scene,false)).join('')+'</details>':'');
+}
+export function visualEvidence(item,caseId) {
+  return '<div class="case-document">'+evidenceSheet(item,e,{place:caseById(caseId)?.place})+'</div>';
+}
+const documentControls=()=>'<button class="btn ghost" data-action="zoom-out" aria-label="Verkleinern">−</button>'+
+  '<button class="btn ghost" data-action="zoom-in" aria-label="Vergrößern">+</button>'+
+  button('Vollbild','evidence-full','ghost','screen');
+function relatedDocuments(item,known,action) {
+  const nearby=known.filter(record=>record.id!==item.id&&record.source===item.source&&record.kind===item.kind)
+    .sort((left,right)=>left.time.localeCompare(right.time)).slice(0,6);
+  if(!nearby.length) return '';
+  return '<details class="document-related"><summary>Weitere Unterlagen derselben Quelle</summary><ul>'+
+    nearby.map(record=>'<li>'+button(record.title,action,'ghost','folder',attr('id',record.id))+
+      ' <span>'+e(record.time)+'</span></li>').join('')+'</ul></details>';
+}
+export function soloEvidenceDialog(item,known,caseId) {
+  return dialogFrame(e(item.title),e(item.kind+' · '+item.source),
+    evidenceSheet(item,e,{id:'evidence-doc',place:caseById(caseId)?.place})+audioEvidence(item)+
+    relatedDocuments(item,known,'document-solo')+'<div class="row">'+documentControls()+'</div>');
 }
 function optionalHints(chapter) {
   return '<details class="audio-evidence"><summary>Optionale Ermittlungshinweise</summary>'+
@@ -206,9 +229,8 @@ export function evidenceDialog(state,id) {
   if(!item) return '';
   const published=state.evidence.some(x=>x.id===item.id);
   return dialogFrame(e(item.title),e(item.kind+' · '+item.source),
-    '<div class="doc-paper '+(groups[item.kind]||'report')+'" id="evidence-doc"><p class="doc-meta">'+e(state.place||state.title)+' &nbsp; / &nbsp; '+e(item.time)+'</p><p>'+e(item.text)+'</p></div>'+visualEvidence(item)+audioEvidence(item,state.host&&!state.screen)+
-    '<div class="row"><button class="btn ghost" data-action="zoom-out" aria-label="Verkleinern">−</button><button class="btn ghost" data-action="zoom-in" aria-label="Vergrößern">+</button>'+
-    button('Vollbild','evidence-full','ghost','screen')+
+    evidenceSheet(item,e,{id:'evidence-doc',place:state.place})+audioEvidence(item,state.host&&!state.screen)+
+    relatedDocuments(item,state.evidence,'evidence')+'<div class="row">'+documentControls()+
     (!state.screen&&state.uid&&published&&state.phase<6?button(state.pinned.includes(id)?'Markierung lösen':'Markieren','pin','ghost','pin',attr('id',id)):'')+
     (!published&&state.me?.role?.evidence?.id===id&&state.phase<6?button('Mit der Gruppe teilen','publish','ghost','arrow',attr('id',id)):'')+'</div>');
 }
@@ -228,9 +250,11 @@ function wall(state) {
 function interviews(state) {
   return panel('VERHÖRE','Virtuelle Verdächtige',
     '<div class="interview-grid">'+state.cards.map(card=>{
-      const questions=state.interviews.find(x=>x.id===card.id)?.questions||[];
+      const entry=state.interviews.find(x=>x.id===card.id);
+      const questions=entry?.questions??[];
       return '<article class="interview">'+av({name:card.name},card)+'<h3>'+e(card.name)+'</h3><p class="muted">'+e(card.job)+'</p><p>'+e(card.personality)+'</p>'+
-      (questions.length?questions.map(q=>q.answer?'<div class="response"><strong>'+e(q.question)+'</strong><p>„'+e(q.answer)+'“</p>'+interviewTranscript(q)+(state.host&&!state.screen?audioLine('Antwort anhören','listen-answer',card.id,q.id):'')+'</div>':button(e(q.question),'ask','question','message',attr('suspect',card.id)+' '+attr('question',q.id))).join(''):'<p class="micro">Die erste Befragung ist in Kapitel 1 möglich.</p>')+'</article>';
+      interviewPanel(card,entry?.scenes,state.host&&!state.screen,state.host&&!state.screen&&!!state.uid)+
+      (questions.length?questions.map(q=>q.answer?'<div class="response"><strong>'+e(q.question)+'</strong><p>„'+e(q.answer)+'“</p>'+(state.host&&!state.screen?audioLine('Antwort anhören','listen-answer',card.id,q.id):'')+'</div>':button(e(q.question),'ask','question','message',attr('suspect',card.id)+' '+attr('question',q.id))).join(''):'<p class="micro">Die erste Befragung ist in Kapitel 1 möglich.</p>')+'</article>';
     }).join('')+'</div>','Antworten gehen in die gemeinsame Akte. Einige Anschlussfragen setzen ein erstes Gespräch voraus.');
 }
 function investigationTasks(state) {

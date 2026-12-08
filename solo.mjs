@@ -1,5 +1,5 @@
 import {caseById} from './fallbibliothek.mjs';
-import {audioEvidence,audioLine,audioTranscript,interviewTranscript,e,icon,visualEvidence} from './views.mjs';
+import {audioEvidence,audioLine,audioTranscript,interviewPanel,e,icon,visualEvidence} from './views.mjs';
 
 const sections={
   scene:'Tatort',interviews:'Befragungen',evidence:'Beweise',links:'Verknüpfungen',notebook:'Notizbuch',verdict:'Rekonstruktion'
@@ -44,8 +44,9 @@ function interviews(s,selected) {
       <p>${e(person.description)}</p><dl class="solo-dossier">
       <dt>Angegebenes Alibi</dt><dd>${e(person.alibi||'Noch keine Aussage aufgenommen.')}</dd>
       <dt>Mögliches Motiv</dt><dd>${e(person.motive||'Wird bei weiteren Nachfragen ergänzt.')}</dd></dl>
+      ${interviewPanel(person,person.scenes)}
       ${person.questions.length?person.questions.map(q=>q.answer?`<details data-solo-key="${e(q.id)}"${selected===q.id?' open':''}>
-        <summary>${e(q.question)}</summary><blockquote>${e(q.answer)}</blockquote>${interviewTranscript(q)}${audioLine('Antwort anhören','listen-answer',person.id,q.id)}</details>`:
+        <summary>${e(q.question)}</summary><blockquote>${e(q.answer)}</blockquote>${audioLine('Antwort anhören','listen-answer',person.id,q.id)}</details>`:
         action(q.question,'ask',q.id)).join(''):'<p class="muted">Weitere Fragen folgen nach der Tatortprüfung oder nach früheren Aussagen.</p>'}
     </article>`).join('')}</div>`;
 }
@@ -55,8 +56,8 @@ function evidence(s,selected) {
   return `<div class="solo-grid">${s.evidence.map(lead=>`<article class="solo-panel">
     <p class="eyebrow">${e(lead.kind)} · Kapitel ${lead.phase}</p>
     ${lead.read?`<details data-solo-key="${e(lead.id)}"${selected===lead.id?' open':''}><summary>${e(lead.title)}</summary>
-      <p class="muted">${e(lead.time)} · ${e(lead.source)}</p><p>${e(lead.text)}</p>${visualEvidence(lead)}${audioEvidence(lead)}</details>`:
-      `<h3>${e(lead.title)}</h3>${action('Untersuchen','inspect',lead.id)}`}
+      <button type="button" class="btn ghost" data-action="document-solo" data-id="${e(lead.id)}">Akte öffnen</button>${visualEvidence(lead,s.caseId)}${audioEvidence(lead)}</details>`:
+      `<h3>${e(lead.title)}</h3>${'<button type="button" class="btn ghost" data-action="document-solo" data-id="'+e(lead.id)+'">Akte öffnen</button>'}`}
   </article>`).join('')}</div>`;
 }
 
@@ -115,10 +116,10 @@ function finale(s) {
     <div class="solo-panel"><h3>Auflösung</h3>${audioLine('Rekonstruktion anhören','narration')+audioTranscript(result.audioTranscript)}<p><strong>${e(result.verdictName)}</strong> · ${e(result.verdictMotive)}</p>
     ${result.explanation.map(text=>`<p>${e(text)}</p>`).join('')}
     <h3>Rekonstruierter Ablauf</h3><ol>${result.timeline.map(text=>`<li>${e(text)}</li>`).join('')}</ol>
-    <h3>Tragende Beweise</h3>${result.proof.map(lead=>`<details><summary>${e(lead.title)}</summary><p>${e(lead.text)}</p>${visualEvidence(lead)}${audioEvidence(lead)}</details>`).join('')}
+    <h3>Tragende Beweise</h3>${result.proof.map(lead=>`<details><summary>${e(lead.title)}</summary><button type="button" class="btn ghost" data-action="document-solo" data-id="${e(lead.id)}">Akte öffnen</button>${visualEvidence(lead,s.caseId)}${audioEvidence(lead)}</details>`).join('')}
     ${action('Fall von vorn beginnen','restart')}</div>
     ${recordings.length?`<details class="solo-panel"><summary>Gesammelte Tonbeweise</summary>
-      ${recordings.map(lead=>`<article><h3>${e(lead.title)}</h3>${visualEvidence(lead)}${audioEvidence(lead)}</article>`).join('')}</details>`:''}`;
+      ${recordings.map(lead=>`<article><h3>${e(lead.title)}</h3>${visualEvidence(lead,s.caseId)}${audioEvidence(lead)}</article>`).join('')}</details>`:''}`;
 }
 
 export function soloView(s,tab,selected,local) {

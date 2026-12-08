@@ -1,6 +1,6 @@
-const CACHE='my-mystery-shell-3.2.0';
+const CACHE='my-mystery-shell-3.4.0-interviews-redaktion';
 const shell=[
-  './','./index.html','./style.css','./app.mjs','./api.mjs','./views.mjs','./solo.mjs','./audio.mjs','./audio-session.mjs','./config.mjs','./anleitung.mjs','./fallbibliothek.mjs',
+  './','./index.html','./style.css','./app.mjs','./api.mjs','./views.mjs','./documents.mjs','./solo.mjs','./audio.mjs','./audio-session.mjs','./config.mjs','./anleitung.mjs','./fallbibliothek.mjs',
   './manifest.webmanifest','./Spielanleitung.pdf','./assets/mark.png','./assets/icon-192.png','./assets/icon-512.png','./assets/maskable.png',
   ...['testament','luxus','maske','nordlicht','hochzeit'].map(id=>'./assets/cases/'+id+'/titel.webp'),
   './assets/weissgrat.webp','./assets/ermittlung.webp','./assets/dinner.webp','./assets/cormorant.woff2','./assets/cormorant-italic.woff2','./assets/dm-sans.woff2','./assets/qrcode.mjs',
@@ -8,7 +8,7 @@ const shell=[
 ];
 const scope=new URL(self.registration.scope);
 const allowed=new Set(shell.map(path=>new URL(path,scope).href));
-const caseArt=/^assets\/cases\/[a-z0-9-]+\/(?:titel|szene|beleg-[1-3]|p(?:0[1-9]|1\d|2[0-4]))\.webp$/;
+const caseArt=/^assets\/cases\/[a-z0-9-]+\/(?:titel|szene|beleg-[1-3]|p(?:0[1-9]|1\d|2[0-5]))\.webp$/;
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(shell))));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   const keys=await caches.keys();
