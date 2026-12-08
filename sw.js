@@ -1,4 +1,4 @@
-const CACHE='my-mystery-shell-3.0.0-hosting';
+const CACHE='my-mystery-shell-3.2.0';
 const shell=[
   './','./index.html','./style.css','./app.mjs','./api.mjs','./views.mjs','./solo.mjs','./audio.mjs','./audio-session.mjs','./config.mjs','./anleitung.mjs','./fallbibliothek.mjs',
   './manifest.webmanifest','./Spielanleitung.pdf','./assets/mark.png','./assets/icon-192.png','./assets/icon-512.png','./assets/maskable.png',
@@ -21,7 +21,9 @@ self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   const key=url.origin+url.pathname;
   const publicArt=url.origin===scope.origin&&url.pathname.startsWith(scope.pathname)&&caseArt.test(url.pathname.slice(scope.pathname.length));
-  if(!allowed.has(key)&&!publicArt) return;
+  const publicScore=url.origin===scope.origin&&url.pathname.startsWith(scope.pathname)&&
+    /^assets\/music\/(snow|testament|luxus|maske|nordlicht|hochzeit|abfahrt|mallorca|nebel|bord|zimmer307|kunst)\.mp3$/.test(url.pathname.slice(scope.pathname.length));
+  if(!allowed.has(key)&&!publicArt&&!publicScore) return;
   if(event.request.mode==='navigate') {
     event.respondWith(fetch(event.request).catch(()=>caches.match('./index.html')));
     return;

@@ -177,7 +177,7 @@ function timer() {
 function refreshSound() {
   const permitted=audioOwner()&&!document.hidden;
   audioSettings(settings,permitted);
-  setSoundscape(permitted&&settings.enabled?(solo?.caseId||state?.caseId):null);
+  setSoundscape(permitted&&settings.enabled?(solo?.caseId||state?.caseId):null,solo?.result?6:solo?.phase??state?.phase??0);
 }
 function chooseSoundDevice() {
   const room=settings.enabled&&!document.hidden&&(solo?'solo':state?.host&&!state.screen?state.code:'');
@@ -198,21 +198,31 @@ function syncAudio(next,previous) {
   if(advanced||newEvidence) chime(next.phase===6);
   if(settings.narration&&advanced) playStory(true);
 }
-function clip(payload) {
+function clip(payload,optional=false) {
   const scope=solo?{scope:'solo',caseId:solo.caseId}:{scope:'room',code:state.code,screen:state.screen};
   const query={...scope,...payload};
-  return {key:JSON.stringify(query),load:signal=>requestRecording(query,signal)};
+  return {optional,key:JSON.stringify(query),load:signal=>requestRecording(query,signal)};
 }
-function playStory(automatic=false) {
+function playStory(automatic=false,intro=false) {
   const finale=solo?.result||state?.finale;
   const passage=solo||state;
   if(!passage) return;
-  const phase=finale?6:solo&&!solo.visited?0:passage.phase;
-  const text=solo&&!solo.visited?solo.briefing:passage.chapter?.text;
+  const phase=finale?6:solo&&(intro||!solo.visited)?0:passage.phase;
+  const text=phase===0?(passage.introTranscript||passage.chapter?.audioTranscript):passage.chapter?.audioTranscript||passage.chapter?.text;
   if(automatic&&(finale||!text||text.length>220)) return;
   const title=finale?'Rekonstruktion':phase===0?'Einleitung':passage.chapter?.title;
-  const parts=[clip({kind:'story',phase})];
+  const cues={snow:'wind',testament:'rain',nordlicht:'wind',abfahrt:'wind',nebel:'rain',zimmer307:'steps',kunst:'steps'};
+  const cue=phase===0&&!automatic&&cues[passage.caseId];
+  const parts=[...(cue?[{cue}]:[]),clip({kind:'story',phase})];
+  if(phase===0&&!automatic&&(passage.introTranscript||passage.chapter?.audioTranscript)) {
+    const stagePart=part=>clip({kind:'intro-scene',part},true);
+    parts.push({beat:5100},stagePart(0),stagePart(1),{beat:5800},stagePart(2),{beat:4600},stagePart(3));
+  }
   if(solo&&finale) parts.push(clip({kind:'reconstruction'}));
+  if(finale?.extendedAudio) parts.push({beat:4700},clip({kind:'finale-extra'}));
+  if(phase>=1&&phase<=4&&passage.chapter?.extendedAudio) {
+    parts.push({beat:4200},clip({kind:'chapter-extra',phase}));
+  }
   playAudio({title,parts,automatic});
 }
 function startListening(action,data,automatic=false) {
@@ -225,7 +235,7 @@ function startListening(action,data,automatic=false) {
     return;
   }
   void unlockSound();
-  if(action==='narration') {playStory();return;}
+  if(action==='narration'||action==='intro') {playStory(false,action==='intro');return;}
   if(action==='listen-evidence') {
     const item=solo?(solo.evidence.find(lead=>lead.id===data.id&&lead.read)||
       solo.result?.proof.find(lead=>lead.id===data.id)):findEvidence(state,data.id);
@@ -235,9 +245,16 @@ function startListening(action,data,automatic=false) {
   }
   const person=solo?.suspects.find(s=>s.id===data.suspect)||state?.cards.find(s=>s.id===data.suspect);
   const interview=solo?person:state?.interviews?.find(s=>s.id===data.suspect);
-  const answer=interview?.questions.find(question=>question.id===data.question)?.answer;
-  if(answer&&(!automatic||answer.length<=220)) {
-    playAudio({title:person.name,parts:[clip({kind:'answer',suspect:data.suspect,id:data.question})],automatic});
+  const question=interview?.questions.find(item=>item.id===data.question);
+  if(question?.answer&&(!automatic||question.answer.length<=220)) {
+    const target={suspect:data.suspect,id:data.question};
+    const parts=[clip({kind:'answer',...target})];
+    if(question.audioQuestion&&!automatic) parts.unshift(clip({kind:'question',...target},true));
+    if(question.extendedInterview&&!automatic) {
+      parts.push({beat:1050},clip({kind:'interview-extra',...target,part:0}),{beat:850},
+        clip({kind:'interview-extra',...target,part:1}),{beat:1150},clip({kind:'interview-extra',...target,part:2}));
+    }
+    playAudio({title:person.name,parts,automatic});
   }
 }
 function apply(data,sentAt=Date.now(),preserve=true) {
@@ -496,7 +513,7 @@ async function clickAction(action,element) {
       if(dialogType==='evidence') {modal.innerHTML=evidenceDialog(state,id);audioAnchor();modal.querySelector('#evidence-doc').style.setProperty('--doc-scale',zoom);}
       return;
     }
-    case 'narration': case 'listen-answer': case 'listen-evidence': startListening(action,data);return;
+    case 'intro': case 'narration': case 'listen-answer': case 'listen-evidence': startListening(action,data);return;
     case 'audio-pause': case 'audio-resume': case 'audio-repeat': audioControl(action.slice(6));return;
     case 'audio-close': stopAudio();return;
     case 'install': {
@@ -600,7 +617,7 @@ document.addEventListener('visibilitychange',()=>{
   chooseSoundDevice();
   if(!document.hidden) refresh(true);
 });
-const warmAudio=()=>{if(!audioGesture&&settings.enabled) void unlockSound();};
+const warmAudio=()=>{if(settings.enabled) void unlockSound();};
 document.addEventListener('pointerdown',warmAudio);
 document.addEventListener('keydown',warmAudio);
 setInterval(timer,250);

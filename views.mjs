@@ -46,7 +46,7 @@ export function header(state) {
   '<div class="top-actions"><button class="icon-btn" data-action="settings" aria-label="Einstellungen" title="Einstellungen">'+icon('gear',19)+'</button>'+
   (state?'<button class="icon-btn" data-action="leave" aria-label="Zur Startseite" title="Raumansicht verlassen">'+icon('exit',19)+'</button>':button('Raum beitreten','join','top-join',''))+'</div></div></header>';
 }
-const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 3.0</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Kriminalfälle für 1–20 Personen</span></div></footer>';
+const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 3.2</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Kriminalfälle für 1–20 Personen</span></div></footer>';
 const optionsFor=(values,selected)=>values.map(([value,name])=>'<option value="'+e(value)+'" '+(String(selected)===String(value)&&value!==''?'selected':'')+'>'+e(name)+'</option>').join('');
 function filterSelect(name,label,options,filters) {
   return '<label class="field"><span>'+label+'</span><select name="'+name+'" data-filter="'+name+'">'+optionsFor(options,filters[name])+'</select></label>';
@@ -173,6 +173,14 @@ export function audioEvidence(item,hear=true) {
       '<li>'+(part.caption?e(part.caption):'<strong>'+e(part.voice==='dispatch'?'Archivansage':'Aufnahme')+
       '</strong><br>'+e(part.text+(part.includeEvidence?' '+item.text:'')))+'</li>').join('')+'</ol></details></section>';
 }
+export function audioTranscript(text) {
+  return text?'<details><summary>Hörspieltext lesen</summary>'+
+    text.split('\n\n').map(paragraph=>'<p>'+e(paragraph)+'</p>').join('')+'</details>':'';
+}
+export function interviewTranscript(question) {
+  return audioTranscript(question.extendedInterview?.map((line,part)=>
+    (part===1?'Befragte Person':'Ermittlung')+' · '+line).join('\n\n'));
+}
 export function audioLine(label,type,person='',question='') {
   return button(label,type,'ghost','sound',attr('suspect',person)+' '+attr('question',question));
 }
@@ -222,7 +230,7 @@ function interviews(state) {
     '<div class="interview-grid">'+state.cards.map(card=>{
       const questions=state.interviews.find(x=>x.id===card.id)?.questions||[];
       return '<article class="interview">'+av({name:card.name},card)+'<h3>'+e(card.name)+'</h3><p class="muted">'+e(card.job)+'</p><p>'+e(card.personality)+'</p>'+
-      (questions.length?questions.map(q=>q.answer?'<div class="response"><strong>'+e(q.question)+'</strong><p>„'+e(q.answer)+'“</p>'+(state.host&&!state.screen?audioLine('Antwort anhören','listen-answer',card.id,q.id):'')+'</div>':button(e(q.question),'ask','question','message',attr('suspect',card.id)+' '+attr('question',q.id))).join(''):'<p class="micro">Die erste Befragung ist in Kapitel 1 möglich.</p>')+'</article>';
+      (questions.length?questions.map(q=>q.answer?'<div class="response"><strong>'+e(q.question)+'</strong><p>„'+e(q.answer)+'“</p>'+interviewTranscript(q)+(state.host&&!state.screen?audioLine('Antwort anhören','listen-answer',card.id,q.id):'')+'</div>':button(e(q.question),'ask','question','message',attr('suspect',card.id)+' '+attr('question',q.id))).join(''):'<p class="micro">Die erste Befragung ist in Kapitel 1 möglich.</p>')+'</article>';
     }).join('')+'</div>','Antworten gehen in die gemeinsame Akte. Einige Anschlussfragen setzen ein erstes Gespräch voraus.');
 }
 function investigationTasks(state) {
@@ -268,7 +276,7 @@ function finale(state) {
     '<ol class="timeline">'+state.finale.chronology.map(event=>'<li><time>'+e(event.time)+'</time><span>'+e(event.observation)+'</span></li>').join('')+'</ol>'):'';
   const finish=state.finale, own=finish.results.find(x=>x.uid===state.uid);
   return '<div class="content-stack">'+panel('AUFLÖSUNG',e(finish.culprit),'<p class="lede">'+e(finish.motive)+'</p>'+finish.story.map(p=>'<p>'+e(p)+'</p>').join('')+
-   '<div class="row">'+(state.host&&!state.screen?audioLine('Auflösung anhören','narration'):'')+'</div>')+
+   '<div class="row">'+(state.host&&!state.screen?audioLine('Auflösung anhören','narration'):'')+audioTranscript(state.finale.audioTranscript)+'</div>')+
    panel('ERGEBNIS','Die Ermittlungsleistung','<p>'+finish.correct+' von '+finish.eligible+' ermittelnden Personen haben den Täter identifiziert. '+finish.participated+' davon haben abgestimmt.</p>'+
     (state.mode==='investigation'?'<p>Teamrätsel · '+(finish.puzzle?'Gelöst':'Offen')+'</p>':'')+
     (own?'<div class="callout"><strong>Dein Ergebnis · '+own.total+' Punkte</strong><p>Täter '+(own.suspect?'✓':'–')+' · Motiv '+(own.motive?'✓':'–')+' · Beweise '+own.evidence+' · Aufgaben '+own.missions+'</p></div>':'')+
@@ -320,7 +328,7 @@ export function game(state,section,offline) {
   const display=state.phase===6?'Das Finale':state.phase===0?'Einführung':state.phase===5?'Finale':'Kapitel '+state.phase+' von 4';
   const title=state.phase===6?'Die Auflösung':state.chapter?.title||state.title;
   const mainContent={
-    chapter:()=>state.phase===6?finale(state):panel('DIE LAGE',e(state.chapter.title),'<p class="story-text">'+e(state.chapter.text)+'</p><div class="callout"><strong>'+ (state.phase===5?'Eure Aufgabe':'Gesprächsimpuls') +'</strong><p>'+e(state.chapter.prompt)+'</p></div>'+optionalHints(state.chapter)+'<div class="row">'+(state.host&&!state.screen?audioLine(state.phase===0?'Einleitung anhören':'Kapitel anhören','narration'):'')+
+    chapter:()=>state.phase===6?finale(state):panel('DIE LAGE',e(state.chapter.title),'<p class="story-text">'+e(state.chapter.text)+'</p><div class="callout"><strong>'+ (state.phase===5?'Eure Aufgabe':'Gesprächsimpuls') +'</strong><p>'+e(state.chapter.prompt)+'</p></div>'+optionalHints(state.chapter)+'<div class="row">'+(state.host&&!state.screen?audioLine(state.phase===0?'Einleitung anhören':'Kapitel anhören','narration'):'')+audioTranscript(state.chapter.audioTranscript)+
       (state.phase===5?button('Zur Abstimmung','section','primary','arrow','data-section="vote"'):'')+
       (state.phase<5&&state.me?button(state.me.ready?'Bereitschaft gemeldet':'Bereit fürs nächste Kapitel','phaseReady','ghost','check',state.me.ready?'disabled':''):'')+'</div>'),
     wall:()=>wall(state),interviews:()=>interviews(state),tasks:()=>investigationTasks(state),role:()=>roleView(state),messages:()=>messages(state),vote:()=>vote(state),
