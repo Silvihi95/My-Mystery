@@ -40,6 +40,11 @@ export const archive=[
   define('kunst','12','Die Kunst der Täuschung','Galerie Atrium · Hamburg','Anspruchsvoll','Bei einer exklusiven Vernissage verschwindet ein bedeutendes Gemälde. Die Gäste geben widersprüchliche Auskünfte über den Abend.',[65,120],[115,180],'#d2a887')
 ];
 export const caseById=id=>catalog.find(c=>c.id===id)||archive.find(c=>c.id===id)||catalog[0];
+export function archivedEdition(id) {
+  if(!archive.some(entry=>entry.id===id)) return '';
+  const version=id.match(/-([34])([05])$/u);
+  return version?'Fassung '+version[1]+'.'+version[2]:'Archivfassung';
+}
 export const modeLimits={investigation:[2,7],dinner:[8,20]};
 export function compatible(c,filter) {
   const count=Number(filter.players);

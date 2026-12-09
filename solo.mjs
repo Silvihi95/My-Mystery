@@ -1,5 +1,5 @@
 import {caseById} from './fallbibliothek.mjs';
-import {audioEvidence,audioLine,audioTranscript,interviewPanel,e,icon,visualEvidence} from './views.mjs';
+import {audioEvidence,audioLine,audioTranscript,interviewPanel,e,icon,textParagraphs,visualEvidence} from './views.mjs';
 
 const sections={
   scene:'Tatort',interviews:'Befragungen',evidence:'Beweise',links:'Verknüpfungen',notebook:'Notizbuch',verdict:'Rekonstruktion'
@@ -23,9 +23,9 @@ function scene(s) {
       s.canReconstruct?action('Rekonstruktion öffnen','tab','verdict','primary'):'<p>Danach ist die Rekonstruktion verfügbar.</p>'}
   </div>
   <div class="solo-panel"><h3>${e(s.chapter.title)}</h3>
-    <p>${e(s.phase===1?s.briefing:s.visited?'': 'Die neue Tatortakte ist eingetroffen.')}</p>
+    ${textParagraphs(s.phase===1?s.briefing:s.visited?'':'Die neue Tatortakte ist eingetroffen.')}
     ${s.phase===1&&s.visited?audioLine('Einleitung anhören','intro')+audioTranscript(s.introTranscript):''}
-    ${s.visited?`<p>${e(s.chapter.text)}</p><p class="solo-prompt">${e(s.chapter.prompt)}</p>${audioLine('Kapitel anhören','narration')+audioTranscript(s.chapter.audioTranscript)}
+    ${s.visited?`${textParagraphs(s.chapter.text)}<p class="solo-prompt">${e(s.chapter.prompt)}</p>${audioLine('Kapitel anhören','narration')+audioTranscript(s.chapter.audioTranscript)}
       <h3>Spuren vor Ort</h3><div class="solo-buttons">${traces.map(lead=>action(lead.title,'trace',lead.id)).join('')}</div>
       <div class="solo-buttons solo-shortcuts">${action('Personen befragen','tab','interviews')}${action('Schlussfolgerungen prüfen','tab','links')}</div>`:
       (s.phase===1?audioLine('Einleitung anhören','intro')+audioTranscript(s.introTranscript):'')+action('Tatortakte untersuchen','scene','','primary')}

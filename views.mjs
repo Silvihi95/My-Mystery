@@ -1,6 +1,6 @@
 import {evidenceSheet} from './documents.mjs';
 import {guide} from './anleitung.mjs';
-import {archive,catalog,caseById,compatible} from './fallbibliothek.mjs';
+import {archive,archivedEdition,catalog,caseById,compatible} from './fallbibliothek.mjs';
 export const e=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const icons={
   arrow:'<path d="M5 12h14m-7-7 7 7-7 7"/>',chevron:'<path d="m9 18 6-6-6-6"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9m-4-12a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/>',
@@ -47,7 +47,7 @@ export function header(state) {
   '<div class="top-actions"><button class="icon-btn" data-action="settings" aria-label="Einstellungen" title="Einstellungen">'+icon('gear',19)+'</button>'+
   (state?'<button class="icon-btn" data-action="leave" aria-label="Zur Startseite" title="Raumansicht verlassen">'+icon('exit',19)+'</button>':button('Raum beitreten','join','top-join',''))+'</div></div></header>';
 }
-const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 4.1 · Story &amp; Atmosphere</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Kriminalfälle für 1–20 Personen</span></div></footer>';
+const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 4.1.1 · Story &amp; Atmosphere</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Kriminalfälle für 1–20 Personen</span></div></footer>';
 const optionsFor=(values,selected)=>values.map(([value,name])=>'<option value="'+e(value)+'" '+(String(selected)===String(value)&&value!==''?'selected':'')+'>'+e(name)+'</option>').join('');
 function filterSelect(name,label,options,filters) {
   return '<label class="field"><span>'+label+'</span><select name="'+name+'" data-filter="'+name+'">'+optionsFor(options,filters[name])+'</select></label>';
@@ -156,7 +156,8 @@ export function lobby(state) {
   const m=modes[state.mode], me=state.players.find(p=>p.uid===state.uid);
   const allReady=state.players.length===state.size&&state.players.every(p=>p.ready);
   const canStart=allReady&&(!state.eventAt||state.now>=state.eventAt);
-  return header(state)+'<main id="main" class="wrap game-shell" '+attr('case',state.caseId)+' '+theme(state.caseId)+'><section class="case-banner"><div><p class="eyebrow"><span></span> SPIELLOBBY</p><h1>'+e(state.title)+'</h1><div class="tags">'+tag(m.icon,m.label)+tag('users',state.size+' Plätze')+tag('clock',state.minutes+' Min.')+'</div></div><div class="banner-status">'+(state.eventAt?'<span>Termin · '+e(new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short'}).format(state.eventAt))+'</span>':'')+'</div></section>'+
+  const edition=archivedEdition(state.caseId);
+  return header(state)+'<main id="main" class="wrap game-shell" '+attr('case',state.caseId)+' '+theme(state.caseId)+'><section class="case-banner"><div><p class="eyebrow"><span></span> SPIELLOBBY</p><h1>'+e(state.title)+'</h1><div class="tags">'+tag(m.icon,m.label)+tag('users',state.size+' Plätze')+tag('clock',state.minutes+' Min.')+(edition?tag('folder',edition):'')+'</div></div><div class="banner-status">'+(state.eventAt?'<span>Termin · '+e(new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short'}).format(state.eventAt))+'</span>':'')+'</div></section>'+
   '<div class="lobby-grid"><section class="panel">'+cardHeading('ZUGANG','Raumcode','Öffnet My-Mystery auf euren Smartphones und tretet diesem Raum bei.')+
   '<div class="join-info"><strong class="big-code">'+e(state.code)+'</strong><canvas id="qr" aria-label="QR-Code zum Raumbeitritt" width="116" height="116"></canvas></div><div class="row">'+button('Link teilen','share-room','ghost','arrow')+(state.host?button('Spieler einladen','invite-dialog','ghost','plus'):'')+'</div></section>'+
   '<section class="panel">'+cardHeading('TEILNEHMER','Die Runde',state.players.length+' von '+state.size+' Plätzen belegt')+
@@ -180,9 +181,11 @@ export function audioEvidence(item,hear=true) {
       '<li>'+(part.caption?e(part.caption):'<strong>'+e(part.voice==='dispatch'?'Archivansage':'Aufnahme')+
       '</strong><br>'+e(part.text+(part.includeEvidence?' '+item.text:'')))+'</li>').join('')+'</ol></details></section>';
 }
+export function textParagraphs(text) {
+  return text?text.split('\n\n').map(paragraph=>'<p>'+e(paragraph)+'</p>').join(''):'';
+}
 export function audioTranscript(text) {
-  return text?'<details><summary>Hörspieltext lesen</summary>'+
-    text.split('\n\n').map(paragraph=>'<p>'+e(paragraph)+'</p>').join('')+'</details>':'';
+  return text?'<details><summary>Hörspieltext lesen</summary>'+textParagraphs(text)+'</details>':'';
 }
 export function audioLine(label,type,person='',question='') {
   return button(label,type,'ghost','sound',attr('suspect',person)+' '+attr('question',question));
@@ -357,8 +360,9 @@ export function game(state,section,offline) {
   if(!tabs.some(t=>t[0]===section)) section='chapter';
   const display=state.phase===6?'Das Finale':state.phase===0?'Einführung':state.phase===5?'Finale':'Kapitel '+state.phase+' von 4';
   const title=state.phase===6?'Die Auflösung':state.chapter?.title||state.title;
+  const edition=archivedEdition(state.caseId);
   const mainContent={
-    chapter:()=>state.phase===6?finale(state):panel('DIE LAGE',e(state.chapter.title),'<p class="story-text">'+e(state.chapter.text)+'</p><div class="callout"><strong>'+ (state.phase===5?'Eure Aufgabe':'Gesprächsimpuls') +'</strong><p>'+e(state.chapter.prompt)+'</p></div>'+optionalHints(state.chapter)+'<div class="row">'+(state.host&&!state.screen?audioLine(state.phase===0?'Einleitung anhören':'Kapitel anhören','narration'):'')+audioTranscript(state.chapter.audioTranscript)+
+    chapter:()=>state.phase===6?finale(state):panel('DIE LAGE',e(state.chapter.title),'<div class="story-text">'+textParagraphs(state.chapter.text)+'</div><div class="callout"><strong>'+ (state.phase===5?'Eure Aufgabe':'Gesprächsimpuls') +'</strong><p>'+e(state.chapter.prompt)+'</p></div>'+optionalHints(state.chapter)+'<div class="row">'+(state.host&&!state.screen?audioLine(state.phase===0?'Einleitung anhören':'Kapitel anhören','narration'):'')+audioTranscript(state.chapter.audioTranscript)+
       (state.phase===5?button('Zur Abstimmung','section','primary','arrow','data-section="vote"'):'')+
       (state.phase<5&&state.me?button(state.me.ready?'Bereitschaft gemeldet':'Bereit fürs nächste Kapitel','phaseReady','ghost','check',state.me.ready?'disabled':''):'')+'</div>'),
     wall:()=>wall(state),interviews:()=>interviews(state),tasks:()=>investigationTasks(state),role:()=>roleView(state),messages:()=>messages(state),vote:()=>vote(state),
@@ -366,7 +370,7 @@ export function game(state,section,offline) {
       '<p class="micro">Deine Notizen werden mit deiner Spielanmeldung gespeichert.</p><p class="form-error" aria-live="polite"></p><button class="btn primary" type="submit">Notizen speichern</button></form>')
   };
   return header(state)+'<main id="main" class="wrap game-shell '+(state.screen?'screen-mode':'')+'" '+attr('case',state.caseId)+' '+theme(state.caseId)+'><div id="offline" role="status" class="offline" '+(offline?'':'hidden')+'>Verbindung unterbrochen. Der letzte synchronisierte Stand bleibt sichtbar.</div>'+
-   '<section class="case-banner chapter-banner" '+attr('phase',state.phase)+' '+attr('mode',state.mode)+'><div><p class="eyebrow"><span></span> '+e(display.toLocaleUpperCase('de'))+'</p><h1>'+e(title)+'</h1><p class="case-line">'+e(state.title)+' <span>·</span> '+e(state.subtitle)+'</p></div>'+
+   '<section class="case-banner chapter-banner" '+attr('phase',state.phase)+' '+attr('mode',state.mode)+'><div><p class="eyebrow"><span></span> '+e(display.toLocaleUpperCase('de'))+'</p><h1>'+e(title)+'</h1><p class="case-line">'+e(state.title)+' <span>·</span> '+e(state.subtitle)+(edition?' <span>·</span> '+e(edition):'')+'</p></div>'+
    (state.phase<6?'<div class="timer-wrap"><span>'+icon('clock',18)+' <time id="timer" aria-label="Verbleibende Zeit">–:–</time></span><small id="phase-status"></small></div>':'')+'</section>'+
    '<div class="phase-track" aria-label="Spielfortschritt">'+phases.map((name,i)=>'<span class="'+(i===state.phase?'current':i<state.phase?'past':'')+'" title="'+e(name)+'" '+(i===state.phase?'aria-current="step"':'')+'></span>').join('')+'</div>'+
    '<div class="game-tools">'+controls(state)+'</div>'+nextSteps(state)+
