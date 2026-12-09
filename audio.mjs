@@ -120,13 +120,15 @@ function endScore() {
   source.stop(context.currentTime+.28);
 }
 
+const soundscapeId=id=>id?.replace(/-35$/,'');
+
 async function beginScore() {
-  if(score||scoreRequest||!room||!Object.hasOwn(profiles,room)||!allowed||!config.enabled||
+  if(score||scoreRequest||!room||!Object.hasOwn(profiles,soundscapeId(room))||!allowed||!config.enabled||
     !config.music||context?.state!=='running') return;
   const controller=new AbortController();
   scoreRequest=controller;
   try {
-    const url=new URL('./assets/music/'+room+'.mp3',import.meta.url);
+    const url=new URL('./assets/music/'+soundscapeId(room)+'.mp3',import.meta.url);
     const response=await fetch(url,{signal:controller.signal});
     if(!response.ok) return;
     const buffer=await context.decodeAudioData(await response.arrayBuffer());
@@ -154,10 +156,10 @@ function endScene() {
 }
 
 function beginScene() {
-  if(!room||!Object.hasOwn(profiles,room)||!allowed||!config.enabled||context?.state!=='running') return;
+  if(!room||!Object.hasOwn(profiles,soundscapeId(room))||!allowed||!config.enabled||context?.state!=='running') return;
   void beginScore();
   if(scene) return;
-  const profile=profiles[room];
+  const profile=profiles[soundscapeId(room)];
   const bed=context.createBufferSource(),filter=context.createBiquadFilter(),level=context.createGain();
   filter.type=profile.rain?'highpass':profile.shape==='hall'?'bandpass':'lowpass';
   filter.frequency.value=profile.filter;

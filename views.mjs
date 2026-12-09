@@ -1,6 +1,6 @@
 import {evidenceSheet} from './documents.mjs';
 import {guide} from './anleitung.mjs';
-import {catalog,caseById,compatible} from './fallbibliothek.mjs';
+import {archive,catalog,caseById,compatible} from './fallbibliothek.mjs';
 export const e=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const icons={
   arrow:'<path d="M5 12h14m-7-7 7 7-7 7"/>',chevron:'<path d="m9 18 6-6-6-6"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9m-4-12a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/>',
@@ -47,7 +47,7 @@ export function header(state) {
   '<div class="top-actions"><button class="icon-btn" data-action="settings" aria-label="Einstellungen" title="Einstellungen">'+icon('gear',19)+'</button>'+
   (state?'<button class="icon-btn" data-action="leave" aria-label="Zur Startseite" title="Raumansicht verlassen">'+icon('exit',19)+'</button>':button('Raum beitreten','join','top-join',''))+'</div></div></header>';
 }
-const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 3.4</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Kriminalfälle für 1–20 Personen</span></div></footer>';
+const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 3.5</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Kriminalfälle für 1–20 Personen</span></div></footer>';
 const optionsFor=(values,selected)=>values.map(([value,name])=>'<option value="'+e(value)+'" '+(String(selected)===String(value)&&value!==''?'selected':'')+'>'+e(name)+'</option>').join('');
 function filterSelect(name,label,options,filters) {
   return '<label class="field"><span>'+label+'</span><select name="'+name+'" data-filter="'+name+'">'+optionsFor(options,filters[name])+'</select></label>';
@@ -90,6 +90,12 @@ export function home(session,filters={},soloRecent={},rooms={},completed={}) {
         ${filters.mode!=='solo'&&Number(filters.players)!==1?button('Fall auswählen','create','choice','','data-case="'+e(c.id)+'" aria-label="'+e(c.title)+' auswählen"'):''}
         </div></article>`).join('')+'</div>':'<div class="panel"><p>Zu diesen Filtern gibt es keinen Fall.</p>'+button('Filter zurücksetzen','reset-filters','ghost','refresh')+'</div>'}
     </section>
+    <details class="wrap"><summary>Frühere Fallfassungen</summary><div class="content-stack">
+      ${archive.map(c=>'<div class="panel"><h3>'+e(c.title)+' · 3.4</h3>'+
+        button(soloRecent[c.id]?'Solo fortsetzen':'Solo-Spielstand öffnen','solo-open','ghost','search',attr('id',c.id))+
+        modeOrder.filter(mode=>rooms[c.id+':'+mode]).map(mode=>
+          button(modes[mode].label+' öffnen','resume-case','ghost','refresh',attr('slot',c.id+':'+mode))).join('')+'</div>').join('')}
+    </div></details>
     <section class="wrap bottom-guide"><div>${icon('book',22)}<span>Zum ersten Mal bei My-Mystery?</span></div>${button('Spielanleitung lesen','guide','ghost','arrow')}</section>
   </main>`+footer();
 }
@@ -289,7 +295,7 @@ function vote(state) {
   if(!state.me||state.me.voted) return panel('FINALE','Geheime Abstimmung','<div class="vote-meter"><progress value="'+state.voteCount+'" max="'+state.size+'"></progress><p>'+state.voteCount+' von '+state.size+' Stimmen abgegeben</p></div>'+
       (state.me?.voted?'<p class="success">'+icon('check')+' Deine Stimme wurde verbindlich gespeichert.</p>':''));
   return panel('FINALE','Geheime Abstimmung','<div class="vote-meter"><progress value="'+state.voteCount+'" max="'+state.size+'"></progress><p>'+state.voteCount+' von '+state.size+' Stimmen abgegeben</p></div>'+
-   '<form data-form="vote">'+field('Wen beschuldigst du?','<select name="suspect" required><option value="">Person wählen</option>'+state.cards.map(c=>'<option value="'+e(c.id)+'">'+e(c.name)+' · '+e(c.job)+'</option>').join('')+'</select>')+
+   '<form data-form="vote">'+field('Wen beschuldigst du?','<select name="suspect" required><option value="">Person wählen</option>'+[...state.cards,...(state.extraAccused??[])].map(c=>'<option value="'+e(c.id)+'">'+e(c.name)+' · '+e(c.job)+'</option>').join('')+'</select>')+
    field('Welches Motiv hatte die Person?','<select name="motive" required><option value="">Motiv wählen</option>'+state.motives.map(m=>'<option value="'+e(m.id)+'">'+e(m.text)+'</option>').join('')+'</select>')+
    (state.reasonRequired?field('Begründe deine Wahl','<textarea name="reason" minlength="12" maxlength="700" rows="3" placeholder="Welche Beobachtung stützt deine Schlussfolgerung?" required></textarea>'):'')+
    '<details class="vote-proof"><summary>Bis zu zwei entscheidende Beweise auswählen (optional)</summary><fieldset class="vote-evidence"><legend class="sr-only">Beweise</legend>'+state.evidence.map(i=>'<label class="check"><input type="checkbox" name="proof" value="'+e(i.id)+'">'+e(i.title)+'</label>').join('')+'</fieldset></details>'+

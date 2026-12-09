@@ -1,4 +1,4 @@
-const CACHE='my-mystery-shell-3.4.0-interviews-redaktion';
+const CACHE='my-mystery-shell-3.5.0';
 const shell=[
   './','./index.html','./style.css','./app.mjs','./api.mjs','./views.mjs','./documents.mjs','./solo.mjs','./audio.mjs','./audio-session.mjs','./config.mjs','./anleitung.mjs','./fallbibliothek.mjs',
   './manifest.webmanifest','./Spielanleitung.pdf','./assets/mark.png','./assets/icon-192.png','./assets/icon-512.png','./assets/maskable.png',

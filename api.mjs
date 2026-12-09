@@ -56,6 +56,13 @@ export async function requestRecording(body,signal) {
   }
   return response.arrayBuffer();
 }
+export async function requestPhoto(body,signal) {
+  const response=await sendRequest({action:'photo',...body},signal);
+  if(!response.ok||!response.headers.get('content-type')?.startsWith('image/webp')) {
+    throw new Error('Das Beweisfoto ist zurzeit nicht verfügbar.');
+  }
+  return response.blob();
+}
 export async function request(body) {
   const response=await sendRequest(body,AbortSignal.timeout(16000));
   let data;

@@ -24,7 +24,12 @@ export function documentFormat(item) {
 }
 
 const imagePath=/^assets\/cases\/[a-z0-9-]+\/beleg-[1-3]\.webp$/;
-function imageSheet(artifact,escape) {
+function imageSheet(artifact,escape,modal) {
+  if(artifact?.photo&&modal) {
+    return '<figure class="document-image"><div tabindex="0" aria-label="Bild verschieben">'+
+      '<img data-protected-photo alt="Bild zum freigegebenen Aktenbefund" hidden></div>'+
+      '<figcaption>Illustration zum Aktenbefund</figcaption><p data-photo-status role="status">Bild wird geladen …</p></figure>';
+  }
   if(!imagePath.test(artifact?.image??'')) return '';
   return '<figure class="document-image"><div tabindex="0" aria-label="Bild verschieben"><img src="./'+escape(artifact.image)+
     '" alt="Schauplatzillustration zur Akte" loading="lazy" decoding="async"></div>'+
@@ -108,7 +113,7 @@ export function evidenceSheet(item,escape,{id='',place=''}={}) {
   return '<article '+(id?'id="'+escape(id)+'" ':'')+'class="doc-paper evidence-sheet sheet-'+format+
     '"><header><p class="doc-meta">'+labels[format]+'</p><h3>'+escape(item.title)+'</h3></header>'+
     primary+(format==='map'?mapSheet(fields,item.text,escape,place):'')+
-    imageSheet(artifact,escape)+
+    imageSheet(artifact,escape,Boolean(id))+
     '<section class="document-original" aria-label="Inhalt der Akte">'+body+'</section>'+
     fieldList(fields,escape)+extractedEntries(item,format,escape)+supplementary+'</article>';
 }

@@ -85,7 +85,7 @@ function links(s,selected) {
 
 function verdict(s,draft) {
   if(!s.reconstruction) return '<p class="solo-panel">Schließe alle vier Kapitel ab. Deine offenen Schritte stehen unter Tatort.</p>';
-  const people=s.suspects.map(({id,name})=>({id,text:name}));
+  const people=[...s.suspects,...(s.extraAccused??[])].map(({id,name})=>({id,text:name}));
   const proofs=s.evidence.filter(lead=>lead.read).map(({id,title})=>({id,text:title}));
   const {title,prompt,items}=s.reconstruction;
   const cards=items.map((item,i)=>({...item,label:String.fromCharCode(65+i)}));

@@ -5,7 +5,7 @@ const categories={
 };
 const define=(id,number,title,place,difficulty,description,investigation,dinner,accent)=>({
   id,number,title,place,difficulty,description,investigation,dinner,accent,
-  category:categories[id],fresh:Number(number)>=7,solo:[Math.round(investigation[0]*.8/5)*5,Math.round(investigation[1]*.8/5)*5],
+  category:categories[id.replace(/-35$/,'')],fresh:Number(number)>=7,solo:[Math.round(investigation[0]*.8/5)*5,Math.round(investigation[1]*.8/5)*5],
   cover:id==='snow'?'assets/weissgrat.webp':'assets/cases/'+id+'/titel.webp',
   scene:id==='snow'?'assets/weissgrat.webp':'assets/cases/'+id+'/szene.webp'
 });
@@ -16,14 +16,19 @@ export const catalog=[
   define('maske','04','Mord hinter der Maske','Ballsaal Palais Meridian','Anspruchsvoll','Ein Maskenball im Stil der 1920er-Jahre lebt von falschen Namen. Nach einem Todesfall werden Eintrittskarten, Kostüme und Flüstergespräche zu Beweisen.',[65,120],[120,180],'#d2ac70'),
   define('nordlicht','05','Das Schweigen der Nordlichter','Hotel Hrafnvík','Anspruchsvoll','Im isländischen Hotel Hrafnvík fällt während eines Unwetters der Strom aus. Ein Todesfall zwingt die Reisegruppe, die Ereignisse der Nacht zu rekonstruieren.',[65,115],[115,170],'#9ed0c1'),
   define('hochzeit','06','Bis dass der Tod euch scheidet','Schloss Lindenfels','Leicht bis mittel','Bei einer Hochzeit auf einem Landgut kommt ein Todesfall den Liebesschwüren zuvor. Zwischen Gästeliste und Sitzordnung finden sich alte Geschichten.',[45,75],[90,130],'#dfa4a6'),
-  define('abfahrt','07','Die letzte Abfahrt','Sonnenkar · Tirol','Mittel','Eine Person verschwindet nach dem letzten Skitag. Ein Paar herrenlose Skier und widersprüchliche Erinnerungen führen die Suche in verschiedene Richtungen.',[50,95],[100,150],'#9fbdda'),
-  define('mallorca','08','Schatten über Mallorca','Finca Es Lledoner · Mallorca','Mittel','Nach einer Partynacht bleibt ein Zimmer leer. Wer zuletzt am Tor stand, erzählen die Gäste sehr unterschiedlich.',[50,90],[105,150],'#d2ae75'),
+  define('abfahrt-35','07','Die letzte Abfahrt','Piste Sonnenkar · Tirol','Mittel','Auf der letzten Abfahrt hört eine Freundesgruppe einen Schrei. Erst am nächsten Morgen tauchen Ski neben der Piste auf.',[50,95],[100,150],'#9fbdda'),
+  define('mallorca-35','08','Die letzte Runde','Finca Son Vent · Mallorca','Mittel','Musik und Spiele auf der Terrasse. Eine Person geht los, um Getränke zu holen, und kehrt nicht zurück.',[50,90],[105,150],'#d2ae75'),
   define('nebel','09','Verloren im Nebel','Südküste Islands · Dyrhólafjara','Anspruchsvoll','Ein leerer Mietwagen an der Südküste und eine schwer deutbare Sprachnachricht sind der Ausgangspunkt für die Suche.',[60,110],[110,175],'#a9b8c5'),
   define('bord','10','Über Bord','Kreuzfahrtschiff Meridian','Anspruchsvoll','Ein Passagier fehlt bei der Nachtzählung. Ausgerechnet im entscheidenden Zeitfenster bricht ein Kamerabild ab.',[60,115],[110,170],'#9ab9ae'),
   define('zimmer307','11','Zimmer 307','Hotel Tannengrund · Schwarzwald','Mittel bis anspruchsvoll','Eine anonyme Einladung bringt alte Freunde in ein geschlossenes Hotel. Der abendliche Rundgang beginnt in einem verlassenen Zimmertrakt.',[55,100],[105,155],'#aeb18d'),
+  define('kunst-35','12','Die Kunst der Täuschung','Galerie Atrium · Hamburg','Anspruchsvoll','Vor dem versammelten Publikum fällt bei einer Vernissage der Vorhang. Das wertvolle Gemälde dahinter ist verschwunden.',[65,120],[115,180],'#d2a887')
+];
+export const archive=[
+  define('abfahrt','07','Die letzte Abfahrt','Sonnenkar · Tirol','Mittel','Eine Person verschwindet nach dem letzten Skitag. Ein Paar herrenlose Skier und widersprüchliche Erinnerungen führen die Suche in verschiedene Richtungen.',[50,95],[100,150],'#9fbdda'),
+  define('mallorca','08','Schatten über Mallorca','Finca Es Lledoner · Mallorca','Mittel','Nach einer Partynacht bleibt ein Zimmer leer. Wer zuletzt am Tor stand, erzählen die Gäste sehr unterschiedlich.',[50,90],[105,150],'#d2ae75'),
   define('kunst','12','Die Kunst der Täuschung','Galerie Atrium · Hamburg','Anspruchsvoll','Bei einer exklusiven Vernissage verschwindet ein bedeutendes Gemälde. Die Gäste geben widersprüchliche Auskünfte über den Abend.',[65,120],[115,180],'#d2a887')
 ];
-export const caseById=id=>catalog.find(c=>c.id===id)||catalog[0];
+export const caseById=id=>catalog.find(c=>c.id===id)||archive.find(c=>c.id===id)||catalog[0];
 export const modeLimits={investigation:[2,7],dinner:[8,20]};
 export function compatible(c,filter) {
   const count=Number(filter.players);

@@ -1,4 +1,4 @@
-import {request,requestRecording,subscribe,refreshInterval} from './api.mjs';
+import {request,requestRecording,requestPhoto,subscribe,refreshInterval} from './api.mjs';
 import {activate,audioControl,audioSettings,chime,clearRecordings,onAudioChange,playAudio,setSoundscape,stopAudio} from './audio.mjs';
 import {audioOwner,clearAudioRoom,selectAudioRoom} from './audio-session.mjs';
 import {home,guideView,lobby,game,createDialog,joinDialog,settingsDialog,inviteDialog,evidenceDialog,soloEvidenceDialog,dialogFrame,duration,e,findEvidence} from './views.mjs';
@@ -67,7 +67,36 @@ function connectStatus(lost) {
   if(banner) banner.hidden=!lost;
   if(lost&&state?.phase===-1) complain('Verbindung unterbrochen. Der Raum bleibt gespeichert.');
 }
+let photoController,photoUrl;
+function releasePhoto() {
+  photoController?.abort();
+  photoController=undefined;
+  if(photoUrl) URL.revokeObjectURL(photoUrl);
+  photoUrl=undefined;
+}
+async function loadPhoto(scope,id) {
+  releasePhoto();
+  const image=modal.querySelector('[data-protected-photo]');
+  if(!image) return;
+  const status=modal.querySelector('[data-photo-status]');
+  const controller=new AbortController();
+  photoController=controller;
+  try {
+    const blob=await requestPhoto({...scope,id},controller.signal);
+    if(photoController!==controller) return;
+    photoUrl=URL.createObjectURL(blob);
+    image.src=photoUrl;
+    image.hidden=false;
+    status.hidden=true;
+  } catch(error) {
+    if(!controller.signal.aborted) status.textContent=error.message;
+  }
+}
+function roomPhoto(id) {
+  if(state?.code) void loadPhoto({scope:'room',code:state.code},id);
+}
 function openDialog(kind,markup) {
+  releasePhoto();
   if(!modal.open) lastFocus=document.activeElement;
   modal.className='';
   dialogType=kind;
@@ -76,6 +105,7 @@ function openDialog(kind,markup) {
   audioAnchor();
 }
 modal.addEventListener('close',()=>{
+  releasePhoto();
   dialogType='';
   evidenceId='';
   audioAnchor();
@@ -534,7 +564,7 @@ async function clickAction(action,element) {
     case 'unlink': await send('link',{from:data.from,to:data.to,remove:true});return;
     case 'mission': await send('mission',{id:data.id,value:element.checked});return;
     case 'evidence':
-      evidenceId=data.id;zoom=1;openDialog('evidence',evidenceDialog(state,evidenceId));return;
+      evidenceId=data.id;zoom=1;openDialog('evidence',evidenceDialog(state,evidenceId));roomPhoto(evidenceId);return;
     case 'document-solo': {
       const epoch=viewEpoch;
       const selection=solo?.evidence.find(lead=>lead.id===data.id);
@@ -545,6 +575,7 @@ async function clickAction(action,element) {
       if(!item) return;
       zoom=1;
       openDialog('solo-evidence',soloEvidenceDialog(item,solo.evidence.filter(lead=>lead.read),solo.caseId));
+      void loadPhoto({scope:'solo',caseId:solo.caseId},data.id);
       return;
     }
     case 'zoom-in': case 'zoom-out':
@@ -555,7 +586,7 @@ async function clickAction(action,element) {
       const id=evidenceId;
       await send(action,{id:data.id,value:!state.pinned.includes(data.id)});
       if(action==='publish') complain('Hinweis auf der Ermittlungswand veröffentlicht.');
-      if(dialogType==='evidence') {modal.innerHTML=evidenceDialog(state,id);audioAnchor();modal.querySelector('#evidence-doc').style.setProperty('--doc-scale',zoom);}
+      if(dialogType==='evidence') {modal.innerHTML=evidenceDialog(state,id);roomPhoto(id);audioAnchor();modal.querySelector('#evidence-doc').style.setProperty('--doc-scale',zoom);}
       return;
     }
     case 'listen-interview': return listenInterview(data.suspect,Number(data.phase));
