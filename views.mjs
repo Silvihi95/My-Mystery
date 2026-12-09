@@ -47,7 +47,7 @@ export function header(state) {
   '<div class="top-actions"><button class="icon-btn" data-action="settings" aria-label="Einstellungen" title="Einstellungen">'+icon('gear',19)+'</button>'+
   (state?'<button class="icon-btn" data-action="leave" aria-label="Zur Startseite" title="Raumansicht verlassen">'+icon('exit',19)+'</button>':button('Raum beitreten','join','top-join',''))+'</div></div></header>';
 }
-const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 3.5</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Kriminalfälle für 1–20 Personen</span></div></footer>';
+const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 4.0 · Story Edition</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Kriminalfälle für 1–20 Personen</span></div></footer>';
 const optionsFor=(values,selected)=>values.map(([value,name])=>'<option value="'+e(value)+'" '+(String(selected)===String(value)&&value!==''?'selected':'')+'>'+e(name)+'</option>').join('');
 function filterSelect(name,label,options,filters) {
   return '<label class="field"><span>'+label+'</span><select name="'+name+'" data-filter="'+name+'">'+optionsFor(options,filters[name])+'</select></label>';
@@ -91,7 +91,7 @@ export function home(session,filters={},soloRecent={},rooms={},completed={}) {
         </div></article>`).join('')+'</div>':'<div class="panel"><p>Zu diesen Filtern gibt es keinen Fall.</p>'+button('Filter zurücksetzen','reset-filters','ghost','refresh')+'</div>'}
     </section>
     <details class="wrap"><summary>Frühere Fallfassungen</summary><div class="content-stack">
-      ${archive.map(c=>'<div class="panel"><h3>'+e(c.title)+' · 3.4</h3>'+
+      ${archive.map(c=>'<div class="panel"><h3>'+e(c.title)+'</h3>'+
         button(soloRecent[c.id]?'Solo fortsetzen':'Solo-Spielstand öffnen','solo-open','ghost','search',attr('id',c.id))+
         modeOrder.filter(mode=>rooms[c.id+':'+mode]).map(mode=>
           button(modes[mode].label+' öffnen','resume-case','ghost','refresh',attr('slot',c.id+':'+mode))).join('')+'</div>').join('')}

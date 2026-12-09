@@ -1,8 +1,8 @@
-const CACHE='my-mystery-shell-3.5.0';
+const CACHE='my-mystery-shell-4.0.0';
 const shell=[
   './','./index.html','./style.css','./app.mjs','./api.mjs','./views.mjs','./documents.mjs','./solo.mjs','./audio.mjs','./audio-session.mjs','./config.mjs','./anleitung.mjs','./fallbibliothek.mjs',
   './manifest.webmanifest','./Spielanleitung.pdf','./assets/mark.png','./assets/icon-192.png','./assets/icon-512.png','./assets/maskable.png',
-  ...['testament','luxus','maske','nordlicht','hochzeit'].map(id=>'./assets/cases/'+id+'/titel.webp'),
+  ...["snow-40","testament-40","luxus-40","maske-40","nordlicht-40","hochzeit-40","nebel-40","bord-40","zimmer307-40","abfahrt-35","mallorca-35","kunst-35"].map(id=>'./assets/cases/'+id+'/titel.webp'),
   './assets/weissgrat.webp','./assets/ermittlung.webp','./assets/dinner.webp','./assets/cormorant.woff2','./assets/cormorant-italic.woff2','./assets/dm-sans.woff2','./assets/qrcode.mjs',
   ...Array.from({length:20},(_,i)=>'./assets/p'+String(i+1).padStart(2,'0')+'.webp')
 ];

@@ -8,7 +8,7 @@ export const guide = [
     'Wähle bei einem Fall „Solo ermitteln“. Am Tatort öffnest du die Kapitelakte und siehst, welche Arbeitsschritte noch fehlen. Untersuche die Spuren unter „Beweise“. Befrage die Personen und kehre für freigeschaltete Fragen zu ihnen zurück. Alibis und mögliche Motive stehen bei den Personen.',
     'Bildakten, Karten und Erfassungsjournale öffnen sich bei den freigegebenen Beweisen. Unter „Verknüpfungen“ vergleichst du Aussagen und Akten, hältst Widersprüche fest und prüfst verfügbare Schlussfolgerungen. Im persönlichen Notizbuch kannst du deine Beobachtungen jederzeit aufschreiben. Pro Kapitel gibt es bis zu drei optionale Hinweise.',
     'Nach dem vierten Kapitel ordnest du die Ereigniskarten und wählst für die Anklage eine Person, ein Motiv sowie einen oder zwei Belege. Erst nach der Bestätigung erscheinen Auswertung und Auflösung.',
-    'Fall 07, 08 und 12 haben seit Version 3.5 neue Geschichten. Bereits begonnene frühere Fassungen findest du auf der Startseite unter „Frühere Fallfassungen“. Einladungslinks führen weiterhin in den Raum und die zugehörige Fassung.',
+    'Die Story Edition enthält neun neue Handlungen. Die Geschichten der Fälle 07, 08 und 12 bleiben erhalten. Bereits begonnene frühere Fassungen findest du auf der Startseite unter „Frühere Fallfassungen“. Einladungslinks führen weiterhin in den Raum und die zugehörige Fassung.',
     'Deine Ermittlungsaktionen werden automatisch gespeichert. Öffne denselben Fall über „Solo fortsetzen“ im selben Browserprofil, um weiterzuspielen. Dort bleiben auch deine Notizen und dein Anklageentwurf gespeichert. Für Ermittlungsaktionen brauchst du eine Verbindung zum lokalen Spielserver oder zum veröffentlichten Backend.'
   ]],
   ['Audio und Tonbeweise', [

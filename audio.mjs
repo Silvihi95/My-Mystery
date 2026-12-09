@@ -120,7 +120,7 @@ function endScore() {
   source.stop(context.currentTime+.28);
 }
 
-const soundscapeId=id=>id?.replace(/-35$/,'');
+const soundscapeId=id=>id?.replace(/-(?:35|40)$/,'');
 
 async function beginScore() {
   if(score||scoreRequest||!room||!Object.hasOwn(profiles,soundscapeId(room))||!allowed||!config.enabled||
