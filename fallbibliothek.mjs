@@ -9,7 +9,7 @@ const define=(id,number,title,place,difficulty,description,investigation,dinner,
   cover:id==='snow'?'assets/weissgrat.webp':'assets/cases/'+id+'/titel.webp',
   scene:id==='snow'?'assets/weissgrat.webp':'assets/cases/'+id+'/szene.webp'
 });
-export const catalog=[
+const previousCatalog=[
   define("snow-40","01","Tod im Schnee","Chalet Tannenruh · Salzburg","Mittel bis anspruchsvoll","Nach einem Skiabend wird ein Freund im Whirlpool gefunden. Die vier anderen erinnern sich angeblich an nichts.",[30,90],[90,120],"#a2bace"),
   define("testament-40","02","Das letzte Testament","Haus Erlensee","Mittel","Zur Testamentseröffnung versammelt sich die Familie. Ein fehlendes Blatt wirft Fragen zur Todesnachricht auf.",[45,85],[100,140],"#a9b88c"),
   define("luxus-40","03","Tödlicher Luxus","Resort Miravela · Côte d’Azur","Mittel","Am ersten Abend fehlt der Gastgeber. In der Suite liegt ein Stuhl am Boden, in den Gästezimmern fehlen Wertstücke.",[50,95],[105,150],"#c5b797"),
@@ -23,7 +23,9 @@ export const catalog=[
   define("zimmer307-40","11","Zimmer 307","Verlassenes Hotel Falkenbrunn","Mittel bis anspruchsvoll","Eine Gruppe erkundet ein seit Jahrzehnten verlassenes Hotel. Die ältesten Unterlagen führen immer wieder zu Zimmer 307.",[55,100],[105,155],"#aeb18d"),
   define('kunst-35','12','Die Kunst der Täuschung','Galerie Atrium · Hamburg','Anspruchsvoll','Vor dem versammelten Publikum fällt bei einer Vernissage der Vorhang. Das wertvolle Gemälde dahinter ist verschwunden.',[65,120],[115,180],'#d2a887')
 ];
+export const catalog=previousCatalog.map(c=>({...c,assetId:c.id,id:c.id.replace(/-(?:35|40)$/,'')+'-41'}));
 export const archive=[
+  ...previousCatalog.map(c=>({...c, title:c.title+' · Fassung '+(c.id.endsWith('-40')?'4.0':'3.5')})),
   define('snow','01','Tod im Schnee','Berghütte Weißgrat','Mittel bis anspruchsvoll','Ein Schneesturm schneidet eine abgelegene Berghütte von der Außenwelt ab. Als jemand stirbt, gerät die eingeschworene Runde ins Wanken.',[30,90],[90,120],'#a2bace'),
   define('testament','02','Das letzte Testament','Herrenhaus Dornhain','Mittel','Eine wohlhabende Familie kehrt zur Testamentseröffnung in ihr Herrenhaus zurück. Noch bevor alle Ansprüche geklärt sind, erschüttert ein Todesfall das Anwesen.',[45,85],[100,140],'#a9b88c'),
   define('luxus','03','Tödlicher Luxus','Yacht Asteria','Mittel','Ein exklusiver Abend auf einer Yacht im Mittelmeer nimmt eine tödliche Wendung. Zwischen Decks, Dienstwegen und alten Geschäften kommt niemand von Bord.',[50,95],[105,150],'#c5b797'),

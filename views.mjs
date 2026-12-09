@@ -47,7 +47,7 @@ export function header(state) {
   '<div class="top-actions"><button class="icon-btn" data-action="settings" aria-label="Einstellungen" title="Einstellungen">'+icon('gear',19)+'</button>'+
   (state?'<button class="icon-btn" data-action="leave" aria-label="Zur Startseite" title="Raumansicht verlassen">'+icon('exit',19)+'</button>':button('Raum beitreten','join','top-join',''))+'</div></div></header>';
 }
-const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 4.0 · Story Edition</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Kriminalfälle für 1–20 Personen</span></div></footer>';
+const footer=()=>'<footer class="footer"><div class="wrap footer-inner"><span>My-Mystery <span class="footer-dot">·</span> Version 4.1 · Story &amp; Atmosphere</span><button class="text-btn" data-action="guide">Spielanleitung</button><span>Kriminalfälle für 1–20 Personen</span></div></footer>';
 const optionsFor=(values,selected)=>values.map(([value,name])=>'<option value="'+e(value)+'" '+(String(selected)===String(value)&&value!==''?'selected':'')+'>'+e(name)+'</option>').join('');
 function filterSelect(name,label,options,filters) {
   return '<label class="field"><span>'+label+'</span><select name="'+name+'" data-filter="'+name+'">'+optionsFor(options,filters[name])+'</select></label>';

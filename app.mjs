@@ -242,13 +242,13 @@ function playStory(automatic=false,intro=false) {
   if(automatic&&(finale||!text||text.length>220)) return;
   const title=finale?'Rekonstruktion':phase===0?'Einleitung':passage.chapter?.title;
   const cues={snow:'wind',testament:'rain',nordlicht:'wind',abfahrt:'wind',nebel:'rain',zimmer307:'steps',kunst:'steps'};
-  const cue=phase===0&&!automatic&&cues[passage.caseId];
+  const cue=phase===0&&!automatic&&cues[passage.caseId.replace(/-41$/,'')];
   const parts=[...(cue?[{cue}]:[]),clip({kind:'story',phase})];
-  if(phase===0&&!automatic&&(passage.introTranscript||passage.chapter?.audioTranscript)) {
+  if(phase===0&&!automatic&&(passage.openingScenes??passage.chapter?.openingScenes??true)&&(passage.introTranscript||passage.chapter?.audioTranscript)) {
     const stagePart=part=>clip({kind:'intro-scene',part},true);
     parts.push({beat:5100},stagePart(0),stagePart(1),{beat:5800},stagePart(2),{beat:4600},stagePart(3));
   }
-  if(solo&&finale) parts.push(clip({kind:'reconstruction'}));
+  if(solo&&finale&&finale.extendedAudio) parts.push(clip({kind:'reconstruction'}));
   if(finale?.extendedAudio) parts.push({beat:4700},clip({kind:'finale-extra'}));
   if(phase>=1&&phase<=4&&passage.chapter?.extendedAudio) {
     parts.push({beat:4200},clip({kind:'chapter-extra',phase}));
